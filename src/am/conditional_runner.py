@@ -400,6 +400,39 @@ def period_fire_mask(
         read_cg_coefficients(register_path, caller_module="src/am/conditional_runner.py"),
         fire_generator(seed),
     )
+    return _schedule_columns(fired, priced_risks, schedule_risk_ids, n_iter)
+
+
+def period_fire_uniforms(
+    *,
+    risks: list[Any],
+    pinned_states: list[PinnedRiskState] | tuple[PinnedRiskState, ...],
+    register_path: Path,
+    n_iter: int,
+    seed: int,
+) -> tuple[list[Any], np.ndarray]:
+    """The uniforms behind :func:`period_fire_mask`, for every risk the period cost arm prices.
+
+    CPVIEW-01 A1. The same call on the same freshly seeded generator, so for each risk
+    ``uniforms < probability`` IS the run's fire decision; the what-if sandbox uses
+    ``uniforms < p'`` to ask what another probability would have done on the same draws.
+    Returns ``(priced_risks, uniforms)``, columns in ``priced_risks`` order.
+    """
+    from src.am.integrated_period import apply_pinning_to_risks
+    from src.qra_core import draw_fire_uniforms
+    from src.sra.methodology_defaults_reader import read_cg_coefficients
+
+    priced_risks, _ = apply_pinning_to_risks(list(risks), list(pinned_states))
+    uniforms = draw_fire_uniforms(
+        n_iter, priced_risks,
+        read_cg_coefficients(register_path, caller_module="src/am/conditional_runner.py"),
+        fire_generator(seed),
+    )
+    return priced_risks, uniforms
+
+
+def _schedule_columns(fired: np.ndarray, priced_risks: list[Any],
+                      schedule_risk_ids: tuple[str, ...], n_iter: int) -> np.ndarray:
     index = {str(getattr(r, "risk_id")): i for i, r in enumerate(priced_risks)}
     missing = [rid for rid in schedule_risk_ids if rid not in index]
     if missing:

@@ -26,6 +26,9 @@ def _period(tmp_path: Path, project_key: str) -> Path:
     src = tmp_path / "incoming" / "period.json"
     src.parent.mkdir(parents=True)
     src.write_bytes(json.dumps(doc).encode("utf-8"))
+    # CPVIEW-01: the golden names its what-if sample, which the publisher wants beside it.
+    (src.parent / doc["critical_path"]["sandbox_file"]).write_bytes(
+        (REPO / "tests" / "fixtures" / "cpview01" / "sandbox_wind.json").read_bytes())
     return src
 
 

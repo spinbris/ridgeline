@@ -202,7 +202,8 @@ What the script proves (check numbers as it prints them):
   below);
 - **1** - every route in `dashboard\out\` returns **200 on a hard load, as `text/html`**;
 - **2** - an unknown path really **404s**;
-- **3** - the served period JSONs **byte-match** `data\<project key>\`;
+- **3** - the served period JSONs, and the what-if sample each one names, **byte-match**
+  `data\<project key>\`;
 - **4** - **the served `/data/projects.json` lists exactly the projects named for publication**
   (step 0).
 
@@ -239,13 +240,14 @@ site. The secret is read from the environment and never printed or committed.
 ### 6. Manual check on the preview
 
 Hard-load (do not click through) every route, with `?project=<project key>`:
-`/`, `/risks/`, `/mitigations/`, `/changes/`, `/analyst/`, `/analyst/drivers/`,
+`/`, `/schedule/`, `/risks/`, `/mitigations/`, `/changes/`, `/what-if/`, `/analyst/`, `/analyst/drivers/`,
 `/analyst/activities/`, `/analyst/audit/`. On each:
 
 - the role (PM or analyst) is right from the URL alone
 - the right nav tab is highlighted
 - the header shows the page-title suffix
 - the guidance strip is present
+- on `/what-if/` only: the Ask box is absent, the banner shows, and the results table fills
 - the period freshness banner behaves for the role
 - the role toggle works **both** directions
 - the footer carries the brand line: "Ridgeline: cost and schedule risk for capital projects, from
@@ -320,8 +322,9 @@ Defect 3 reached production inside the very deploy that fixed the routing, becau
 checked role, tab and title but not the strip. Fixing one instance of a class without sweeping for
 the rest is how the third one shipped.
 
-**Pathname-dependent sites in this tree, swept 23/09/2026 (`usePathname` across `dashboard/`):
-five.** The earlier procedure listed four; the fifth was added since.
+**Pathname-dependent sites in this tree, swept 12/11/2026 (`usePathname` across `dashboard/`):
+six.** The earlier procedure listed four; the fifth was added since, and the sixth with the
+what-if page.
 
 | Site | Handling |
 |---|---|
@@ -330,8 +333,9 @@ five.** The earlier procedure listed four; the fifth was added since.
 | `components/PageNav.tsx` active tab | `normalisePath()` both sides |
 | `lib/PeriodContext.tsx` `roleFromPathname` | prefix match (`startsWith`), slash-safe by construction |
 | `components/PeriodFreshnessBanner.tsx` role | `roleFromPathname()`, so slash-safe |
+| `components/AskBox.tsx` hidden on `/what-if/` | `normalisePath()` |
 
-**Adding a sixth?** Route any exact-key lookup through `normalisePath()` from
+**Adding a seventh?** Route any exact-key lookup through `normalisePath()` from
 `lib/PeriodContext.tsx`, add it to the table above, and add its rendered element to step 6. When
 the smoke check (step 5) re-runs this sweep. Its `KNOWN_PATHNAME_SITES` registers each site by file
 **and by the line itself**, so it fails on a new lookup even inside a registered file, and on a

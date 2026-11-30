@@ -573,6 +573,83 @@ export interface PeriodData {
   audit: Audit;
   integrated?: Integrated;
   contingency?: Contingency;
+  // Contract 1.8 (CPVIEW-01 stage A): optional, like `integrated`.
+  critical_path?: CriticalPath;
+}
+
+/** 1.8: one WBS section a driving-path group's chain passes through. */
+export interface CriticalPathSection {
+  section: string;
+  on_deterministic_path: boolean;
+  start_working_days: number;
+  finish_working_days: number;
+  start_date: string;
+  finish_date: string;
+}
+
+/** 1.8: a risk that adds delay on a group's driving chain. */
+export interface CriticalPathGroupRisk {
+  risk_id: string;
+  drives_group: boolean;
+  share: number;
+  mean_applied_working_days: number;
+  activity_id: string | null;
+  activity_name: string | null;
+  bites_at_working_days: number | null;
+  bites_date: string | null;
+}
+
+/** 1.8: iterations grouped by the path that set the finish and the risk that drove it. */
+export interface CriticalPathGroup {
+  rank: number;
+  path: string;
+  leaves_deterministic_path: boolean;
+  driving_risk_id: string | null;
+  share: number;
+  p50_delay_working_days: number;
+  p90_delay_working_days: number;
+  p50_finish: string;
+  p90_finish: string;
+  sections: CriticalPathSection[];
+  risks: CriticalPathGroupRisk[];
+}
+
+/** 1.8: one step of the sequential-removal waterfall at P80. */
+export interface WaterfallStep {
+  step: number;
+  risk_id: string;
+  working_days: number;
+  share_of_total: number;
+  p80_after_working_days: number;
+}
+
+export interface CriticalPath {
+  basis: string;
+  iterations: number;
+  reproduced: boolean;
+  status_date: string;
+  planned_finish: string;
+  chance_on_plan: number;
+  p50_finish: string;
+  p80_finish: string;
+  p50_working_days_from_status: number;
+  p80_working_days_from_status: number;
+  p50_delay_working_days: number;
+  p80_delay_working_days: number;
+  deterministic_path_sections: string[];
+  groups: CriticalPathGroup[];
+  other_share: number;
+  other_count: number;
+  top_n: number;
+  share_floor: number;
+  path_section_share_floor: number;
+  waterfall: {
+    p_level: number;
+    p80_delay_working_days: number;
+    steps: WaterfallStep[];
+    absorbed: string[];
+  };
+  sandbox_file: string | null;
 }
 
 /**

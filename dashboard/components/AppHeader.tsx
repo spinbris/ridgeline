@@ -38,9 +38,11 @@ const ROLE_ROUTES: Record<Role, string> = {
 // import, to avoid touching PageNav's existing working nav logic.
 const PAGE_TITLES: Record<string, string> = {
   "/": "How much and when",
+  "/schedule": "When we'll finish",
   "/risks": "What's driving risk",
   "/mitigations": "What we could do",
   "/changes": "What changed",
+  "/what-if": "What if",
   "/analyst": "Distribution & convergence",
   "/analyst/drivers": "Drivers & sensitivity",
   "/analyst/activities": "Activity-level detail",

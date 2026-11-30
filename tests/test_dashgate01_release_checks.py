@@ -40,7 +40,7 @@ def app_routes() -> list[str]:
 
 
 def _served_site(tmp_path: Path, *, projects=NAMED, drop_route=None, content_type="text/html",
-                 served_period=None):
+                 served_period=None, sample=None, served_sample=None):
     """(out_dir, data_dir, fetch): a built out/, a promoted data/, and what the 'server' returns."""
     routes = app_routes()
     assert "/" in routes and "/risks" in routes, routes
@@ -61,6 +61,12 @@ def _served_site(tmp_path: Path, *, projects=NAMED, drop_route=None, content_typ
     data.joinpath(PERIOD).write_bytes(GOLDEN.read_bytes())
     served[f"{BASE}/data/synthetic_wind/{PERIOD}"] = (
         200, {}, served_period if served_period is not None else GOLDEN.read_bytes(), None)
+    if sample is not None:  # CPVIEW-01: the period's what-if sample, filed and served beside it
+        name = PERIOD.replace("period_", "sandbox_")
+        data.joinpath(name).write_bytes(sample)
+        if served_sample is not False:
+            served[f"{BASE}/data/synthetic_wind/{name}"] = (
+                200, {}, served_sample if served_sample is not None else sample, None)
     served[f"{BASE}/data/projects.json"] = (
         200, {}, json.dumps({"projects": list(projects)}).encode(), None)
 
@@ -89,6 +95,14 @@ def test_the_smoke_check_passes_a_clean_site(tmp_path):
     assert _smoke(tmp_path).failures == []
 
 
+def test_the_smoke_check_byte_matches_the_what_if_sample_too(tmp_path):
+    assert _smoke(tmp_path / "a", sample=b'{"a": 1}').failures == []
+    differs = _smoke(tmp_path / "b", sample=b'{"a": 1}', served_sample=b'{"a": 2}').failures
+    assert any("sandbox_20260228.json -> 200 but bytes differ" in f for f in differs), differs
+    missing = _smoke(tmp_path / "c", sample=b'{"a": 1}', served_sample=False).failures
+    assert any("sandbox_20260228.json -> 404" in f for f in missing), missing
+
+
 def test_the_smoke_check_reds_on_a_stray_project(tmp_path):
     failures = _smoke(tmp_path, projects=["synthetic_road", "synthetic_wind"]).failures
     assert any("projects.json" in f and "synthetic_road" in f for f in failures), failures
@@ -99,12 +113,13 @@ def test_the_smoke_check_reds_on_a_missing_route(tmp_path):
     assert any(f.startswith("/risks/ -> 404") for f in failures), failures
 
 
-def test_the_sweep_finds_this_tree_s_five_sites_and_no_other(tmp_path):
+def test_the_sweep_finds_this_tree_s_six_sites_and_no_other(tmp_path):
     report = smoke.Report()
     smoke.check_pathname_sites(report, DASHBOARD)
     assert report.failures == []
-    assert len(smoke.KNOWN_PATHNAME_SITES) == 5
-    assert len({rel for rel, _ in smoke.KNOWN_PATHNAME_SITES}) == 5
+    # Six since CPVIEW-01 stage D (the Ask box hides itself on the what-if page).
+    assert len(smoke.KNOWN_PATHNAME_SITES) == 6
+    assert len({rel for rel, _ in smoke.KNOWN_PATHNAME_SITES}) == 6
 
 
 def test_the_sweep_reds_on_an_unregistered_site(tmp_path):
@@ -185,7 +200,7 @@ def test_a_served_period_whose_bytes_differ_reds(tmp_path):
 # --- Round 1, breaker W6 / numerics WARN 2 / N3: sites registered by file AND line ---------------
 
 def _site_tree(tmp_path: Path) -> Path:
-    """The five registered files, copied as they are, into a scratch dashboard root."""
+    """The registered files, copied as they are, into a scratch dashboard root."""
     root = tmp_path / "dashboard"
     for key in smoke.KNOWN_PATHNAME_SITES:
         rel = key[0]  # (file, line)

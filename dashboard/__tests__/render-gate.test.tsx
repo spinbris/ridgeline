@@ -411,17 +411,16 @@ describe("the integrated S-curve and JCL (contract 1.5, INTSCURVE-01 Part C)", (
   });
 });
 
-describe("the contract version (1.7, RISKDRV-01 stage 3)", () => {
-  it("refuses a 1.6 period with the version message, not a list of missing fields", async () => {
+describe("the contract version (1.8, CPVIEW-01 stage A)", () => {
+  it("refuses a 1.7 period with the version message, not a list of missing fields", async () => {
     serveGoldenWith((p) => {
-      p.schema_version = "1.6";
-      delete p.integrated.owner_view;
-      delete p.integrated.shared_drivers;
+      p.schema_version = "1.7";
+      delete p.critical_path;
     });
     try {
       renderInProvider(<PmPage1 />);
-      expect(await screen.findByText(/declares period-JSON contract 1\.6/)).toBeInTheDocument();
-      expect(document.body.textContent).toMatch(/written against 1\.7/);
+      expect(await screen.findByText(/declares period-JSON contract 1\.7/)).toBeInTheDocument();
+      expect(document.body.textContent).toMatch(/written against 1\.8/);
       expect(document.body.textContent).not.toMatch(/failed period data validation/);
     } finally {
       vi.unstubAllGlobals();

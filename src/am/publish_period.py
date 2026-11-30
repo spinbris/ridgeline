@@ -66,6 +66,10 @@ class PublishPlan:
     period_end: str
     replaces_existing: bool
     already_in_place: bool
+    #: CPVIEW-01 (contract 1.8): the period's what-if sample, filed beside it. None when the
+    #: period names none (a period before 1.8, or a run whose views were withheld).
+    sandbox_source: Path | None = None
+    sandbox_destination: Path | None = None
 
 
 def _fail(message: str) -> "PublishError":
@@ -163,6 +167,8 @@ def resolve_plan(source: Path, project: str | None, data_root: Path = DATA_ROOT)
     filename = f"period_{period_end.replace('-', '')}.json"
     destination = data_root / resolved / filename
     already = destination.is_file() and source.resolve() == destination.resolve()
+    sandbox_source, sandbox_destination = _sandbox_paths(doc, source, data_root / resolved,
+                                                         period_end)
     return PublishPlan(
         source=source,
         project=resolved,
@@ -170,7 +176,34 @@ def resolve_plan(source: Path, project: str | None, data_root: Path = DATA_ROOT)
         period_end=period_end,
         replaces_existing=destination.is_file() and not already,
         already_in_place=already,
+        sandbox_source=sandbox_source,
+        sandbox_destination=sandbox_destination,
     )
+
+
+def _sandbox_paths(doc: dict, source: Path, project_dir: Path,
+                   period_end: str) -> tuple[Path | None, Path | None]:
+    """The what-if sample the period names, and where it is filed, or a refusal.
+
+    The engine writes `sandbox_<YYYYMMDD>.json` beside the period and names it in
+    `critical_path.sandbox_file` (CPVIEW-01 stage A). Publishing the period without it would ship
+    a What if page that can only say it is not available, so a named sample that is not there is
+    refused, never skipped.
+    """
+    cp = doc.get("critical_path")
+    name = cp.get("sandbox_file") if isinstance(cp, dict) else None
+    if name is None:
+        return None, None
+    expected = f"sandbox_{period_end.replace('-', '')}.json"
+    if name != expected:
+        raise _fail(f"the period names its what-if sample {name!r}, not {expected!r}, the name "
+                    f"its date gives. Nothing was filed.")
+    sandbox_source = source.parent / name
+    if not sandbox_source.is_file():
+        raise _fail(f"the period names its what-if sample {name}, but it is not beside the period "
+                    f"at {sandbox_source}. Publish the period from the folder the engine wrote "
+                    f"it to. Nothing was filed.")
+    return sandbox_source, project_dir / name
 
 
 def describe_outcome(plan: PublishPlan) -> tuple[str, str]:
@@ -199,8 +232,22 @@ def place(plan: PublishPlan) -> None:
     plan.destination.parent.mkdir(parents=True, exist_ok=True)
     if plan.already_in_place:
         logger.info("already filed at %s; nothing to copy", plan.destination)
+    else:
+        shutil.copyfile(plan.source, plan.destination)
+    stale = plan.destination.with_name(plan.destination.name.replace("period_", "sandbox_", 1))
+    if plan.sandbox_source is None:
+        # A sample left by an earlier run of this date would be served beside a period that
+        # does not name it. It is derived data (gitignored), so it is removed, and said so.
+        if stale.is_file():
+            stale.unlink()
+            logger.info("removed %s: the period now filed names no what-if sample", stale)
         return
-    shutil.copyfile(plan.source, plan.destination)
+    assert plan.sandbox_destination is not None
+    if plan.sandbox_source.resolve() == plan.sandbox_destination.resolve():
+        logger.info("what-if sample already filed at %s", plan.sandbox_destination)
+    else:
+        shutil.copyfile(plan.sandbox_source, plan.sandbox_destination)
+        logger.info("filed the what-if sample at %s", plan.sandbox_destination)
 
 
 def _run(command: list[str], *, cwd: Path, what: str) -> None:

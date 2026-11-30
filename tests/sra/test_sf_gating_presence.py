@@ -171,16 +171,9 @@ class TestRefProjectBindingSurface:
 
 class TestWindRuntimePaths:
 
-    def test_stage3_cpm_raises_before_any_iteration(
-        self, _wind, tmp_path, monkeypatch
-    ) -> None:
-        bad = _register_copy_with_bad_gate(tmp_path)
-        monkeypatch.setattr(_wind, "WIND_REGISTER", bad)
-        with pytest.raises(MethodologyValidationError) as excinfo:
-            _wind.run_stage3_cpm()
-        message = str(excinfo.value)
-        assert _FIRST_RISK_ID in message, message
-        assert BAD_GATE in message, message
+    # CPVIEW-01: the showcase's separate Stage 3 run is gone. Its Stage 3 section now reads the
+    # integrated run's schedule arm, so the one runtime path left is the consolidated one below,
+    # which carries the same gate check.
 
     def test_consolidated_path_raises_before_any_iteration(
         self, _wind, tmp_path, monkeypatch

@@ -87,6 +87,10 @@ GLOSSARY: list[dict[str, str]] = [
     {"Term": "Leave-one-out",
      "Meaning": "The P80 with a risk, less the P80 with that risk removed and every other draw "
                 "held fixed: what removing that risk alone would save."},
+    {"Term": "Sequential removal",
+     "Meaning": "Removing risks one at a time, each time the one that brings the P80 finish in "
+                "most, with every other draw held fixed. The steps add up to the whole P80 "
+                "delay (Hulett's method)."},
     {"Term": "P80",
      "Meaning": "The value that 80% of simulated outcomes do not exceed."},
     {"Term": "Joint confidence level (JCL)",
@@ -323,25 +327,78 @@ def finish_table(f: dict[str, Any]) -> list[dict[str, str]]:
     return out
 
 
-def schedule_loo_table(beta: dict[str, Any], titles: dict[str, str]) -> list[dict[str, str]]:
-    sched = set(beta.get("risk_ids_dual") or [])
-    rows = [r for r in ((beta.get("leave_one_out") or {}).get("rows") or [])
-            if r["risk_id"] in sched and "finish_saved_days" in r]
-    rows.sort(key=lambda r: r["finish_saved_days"], reverse=True)
-    return [{"Risk": r["risk_id"], "Title": titles.get(r["risk_id"], ""),
-             "P80 finish delay saved if removed (working days)": f"{r['finish_saved_days']:.1f}"}
-            for r in rows[:8]]
+def hulett_table(beta: dict[str, Any], titles: dict[str, str]) -> list[dict[str, str]]:
+    """CPVIEW-01 stage B: Hulett's sequential removal at P80, on this run's own replay.
+
+    One row per removal step, in the order removed. The steps telescope, so the days column sums
+    to the P80 finish delay the summary quotes. Empty when the replay was withheld.
+    """
+    cp = beta.get("critical_path") or {}
+    wf = cp.get("waterfall") or {}
+    if not cp.get("reproduced") or not wf.get("steps"):
+        return []
+    p = int(wf.get("p_level", 80))
+    total = float(wf.get(f"p{p}_delay_working_days") or 0.0)
+    return [{"Step": str(s["step"]), "Risk": s["risk_id"], "Title": titles.get(s["risk_id"], ""),
+             f"P{p} finish delay removed (working days)": f"{s['working_days']:.1f}",
+             f"P{p} delay left (working days)": f"{s[f'p{p}_after_working_days']:.1f}",
+             "Share of the delay": f"{100 * s['working_days'] / total:.0f}%" if total else "0%"}
+            for s in wf["steps"]]
 
 
-def schedule_loo_sentence(table: list[dict[str, str]]) -> str:
-    if len(table) < 2:
+def hulett_sentence(beta: dict[str, Any]) -> str:
+    """What the table is, why the order matters, and the risks left over, all from the run."""
+    cp = beta.get("critical_path") or {}
+    if not cp.get("reproduced"):
+        return ("The sequential-removal table is withheld from this run: replaying the run's own "
+                "draws did not reproduce its finish dates, so a table read off the replay would "
+                "describe another run.") if cp.get("withheld") else ""
+    wf = cp.get("waterfall") or {}
+    steps = wf.get("steps") or []
+    if not steps:
         return ""
-    a, b = table[0], table[1]
-    return (f"On the replay itself, removing {a['Risk']} alone would bring the P80 finish in by "
-            f"{a['P80 finish delay saved if removed (working days)']} working days, and "
-            f"{b['Risk']} by {b['P80 finish delay saved if removed (working days)']}. As with "
-            "cost, the savings do not add: two risks on parallel paths can each be absorbed "
-            "while the other still drives the finish.")
+    p = int(wf.get("p_level", 80))
+    total = float(wf.get(f"p{p}_delay_working_days") or 0.0)
+    text = (f"What the P{p} finish delay of {total:.1f} working days is made of. Each risk is "
+            "removed in turn, choosing at each step the one whose removal brings the "
+            f"P{p} finish in most, with every other draw held fixed. The steps add up to the "
+            "whole delay.")
+    if len(steps) >= 2 and steps[1]["working_days"] > steps[0]["working_days"]:
+        a, b = steps[0], steps[1]
+        text += (f" The order matters: removing {a['risk_id']} first saves "
+                 f"{a['working_days']:.1f} days, after which {b['risk_id']} is worth "
+                 f"{b['working_days']:.1f}, because the paths they sit on compete to set the "
+                 "finish. A risk's saving here depends on what was removed before it, so the "
+                 "rows are not each risk's own effect.")
+    else:
+        text += (" A risk's saving here depends on what was removed before it, so the rows are "
+                 "not each risk's own effect.")
+    absorbed = wf.get("absorbed") or []
+    if absorbed:
+        names = (absorbed[0] if len(absorbed) == 1
+                 else f"{', '.join(absorbed[:-1])} and {absorbed[-1]}")
+        text += (f" Once these are removed the P{p} delay is zero, so "
+                 f"{names} {'adds' if len(absorbed) == 1 else 'add'} nothing at "
+                 f"P{p}: {'its' if len(absorbed) == 1 else 'their'} delay is absorbed by float "
+                 "or set behind a parallel path.")
+    return text
+
+
+def late_paths_sentence(beta: dict[str, Any]) -> str:
+    """The two commonest ways the finish goes late, named by the schedule's own WBS sections."""
+    cp = beta.get("critical_path") or {}
+    groups = [g for g in (cp.get("groups") or []) if g.get("share")]
+    if not cp.get("reproduced") or not groups:
+        return ""
+
+    def describe(g: dict[str, Any]) -> str:
+        where = ("on the planned critical path" if not g.get("leaves_deterministic_path")
+                 else f"through {g['path']}")
+        lead = f", mostly by {g['driving_risk_id']}" if g.get("driving_risk_id") else ""
+        return f"in {100 * g['share']:.0f}% of iterations the finish is set {where}{lead}"
+
+    parts = [describe(g) for g in groups[:2]]
+    return "Tracing each iteration back from its finish date: " + "; ".join(parts) + "."
 
 
 def criticality_table(crit: dict[str, Any]) -> list[dict[str, str]]:
@@ -497,7 +554,7 @@ def build_report_layout(composed: dict[str, Any], beta: dict[str, Any] | None, *
 
     mitigations, period_end = logged_mitigations(status_period_glob)
     act = actions_table(mitigations, beta, titles)
-    sched_loo = schedule_loo_table(beta, titles)
+    hulett = hulett_table(beta, titles)
 
     content: dict[str, dict[str, Any]] = {
         "rpt_summary": {
@@ -529,9 +586,11 @@ def build_report_layout(composed: dict[str, Any], beta: dict[str, Any] | None, *
             "criticality_chart_path": crit.get("ci_distribution_chart_path")
             or crit.get("distribution_chart_path"),
             "criticality_table": criticality_table(crit),
-            "schedule_loo_heading": "Schedule drivers on the replay",
-            "schedule_loo_sentence": schedule_loo_sentence(sched_loo),
-            "schedule_loo_table": sched_loo,
+            "late_paths_heading": "Which way the project goes late",
+            "late_paths_sentence": late_paths_sentence(beta),
+            "hulett_heading": "What the schedule contingency is made of",
+            "hulett_sentence": hulett_sentence(beta),
+            "hulett_table": hulett,
             "input_view_heading": "Schedule drivers as registered",
             **_pick(p4, "orienting_tornado", "tornado_path", "drivers_table",
                     "interpretation_tornado", "rbs_l1_heading", "rbs_l1_orienting",

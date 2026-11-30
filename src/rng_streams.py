@@ -26,6 +26,11 @@ SEVERITY_STREAM = 0x5E7E1
 #: moves the base layer and the total, never the event-risk contingency.
 LAYER1_STREAM = 0xBA5E1
 
+#: Entropy word for choosing the what-if sandbox's sample of iterations (CPVIEW-01 A4). Only picks
+#: WHICH of a run's iterations are retained; it draws nothing the run uses. **Must not be 0, nor
+#: ``SEVERITY_STREAM`` nor ``LAYER1_STREAM``.** Changing it changes the sample, never a number.
+SANDBOX_STREAM = 0x5A4D8
+
 
 def _seed(seed: int) -> int:
     """The run seed as one 32-bit entropy word, or a refusal.
@@ -69,6 +74,15 @@ def layer1_generator(seed: int) -> np.random.Generator:
     (``run_cost_layer``); this stream is for the deliverable's separate base array only.
     """
     return np.random.default_rng(np.random.SeedSequence([_seed(seed), LAYER1_STREAM]))
+
+
+def sandbox_generator(seed: int) -> np.random.Generator:
+    """The stream that picks the what-if sandbox's retained iterations (CPVIEW-01 A4).
+
+    Entropy ``[seed, SANDBOX_STREAM]``, as ``severity_generator`` is built, so it is none of the
+    run's own streams and taking a sample moves no draw the run made.
+    """
+    return np.random.default_rng(np.random.SeedSequence([_seed(seed), SANDBOX_STREAM]))
 
 
 def kernel_generator(seed: int) -> np.random.Generator:

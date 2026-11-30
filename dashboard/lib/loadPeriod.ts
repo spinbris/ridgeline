@@ -28,6 +28,7 @@ import type {
   AuditConfig,
   CalibrationGate,
   Contingency,
+  CriticalPath,
   CpStats,
   Delta,
   DeltaEntry,
@@ -536,6 +537,78 @@ const contingencySchema: z.ZodType<Contingency> = z.object({
   bridge: bridgeSchema.nullable(),
 });
 
+/** Contract 1.8 (CPVIEW-01 stage A): the critical path views, computed by the engine. */
+const criticalPathSchema: z.ZodType<CriticalPath> = z.object({
+  basis: z.string(),
+  iterations: z.number(),
+  reproduced: z.boolean(),
+  status_date: isoDate,
+  planned_finish: isoDate,
+  chance_on_plan: z.number(),
+  p50_finish: isoDate,
+  p80_finish: isoDate,
+  p50_working_days_from_status: z.number(),
+  p80_working_days_from_status: z.number(),
+  p50_delay_working_days: z.number(),
+  p80_delay_working_days: z.number(),
+  deterministic_path_sections: z.array(z.string()),
+  groups: z.array(
+    z.object({
+      rank: z.number(),
+      path: z.string(),
+      leaves_deterministic_path: z.boolean(),
+      driving_risk_id: z.string().nullable(),
+      share: z.number(),
+      p50_delay_working_days: z.number(),
+      p90_delay_working_days: z.number(),
+      p50_finish: isoDate,
+      p90_finish: isoDate,
+      sections: z.array(
+        z.object({
+          section: z.string(),
+          on_deterministic_path: z.boolean(),
+          start_working_days: z.number(),
+          finish_working_days: z.number(),
+          start_date: isoDate,
+          finish_date: isoDate,
+        }),
+      ),
+      risks: z.array(
+        z.object({
+          risk_id: z.string(),
+          drives_group: z.boolean(),
+          share: z.number(),
+          mean_applied_working_days: z.number(),
+          activity_id: z.string().nullable(),
+          activity_name: z.string().nullable(),
+          bites_at_working_days: z.number().nullable(),
+          bites_date: isoDate.nullable(),
+        }),
+      ),
+    }),
+  ),
+  other_share: z.number(),
+  other_count: z.number(),
+  top_n: z.number(),
+  share_floor: z.number(),
+  path_section_share_floor: z.number(),
+  waterfall: z.object({
+    p_level: z.number(),
+    p80_delay_working_days: z.number(),
+    steps: z.array(
+      z.object({
+        step: z.number(),
+        risk_id: z.string(),
+        working_days: z.number(),
+        share_of_total: z.number(),
+        p80_after_working_days: z.number(),
+      }),
+    ),
+    absorbed: z.array(z.string()),
+  }),
+  sandbox_file: z.string().nullable(),
+});
+
 /**
  * The period-JSON contract version this build of the app was written against.
  *
@@ -551,7 +624,7 @@ const contingencySchema: z.ZodType<Contingency> = z.object({
  * semantically changed field passes zod silently. A version-locked app must be redeployed in
  * step with the engine, which under §5.1's static export is already true.
  */
-export const SUPPORTED_SCHEMA_VERSION = "1.7";
+export const SUPPORTED_SCHEMA_VERSION = "1.8";
 
 export const periodDataSchema: z.ZodType<PeriodData> = z.object({
   schema_version: z.string(),
@@ -567,6 +640,8 @@ export const periodDataSchema: z.ZodType<PeriodData> = z.object({
   integrated: integratedSchema.optional(),
   // 1.6: present whenever `integrated` is.
   contingency: contingencySchema.optional(),
+  // 1.8 (CPVIEW-01): optional, like `integrated`.
+  critical_path: criticalPathSchema.optional(),
 });
 
 export const projectIndexSchema = z.object({

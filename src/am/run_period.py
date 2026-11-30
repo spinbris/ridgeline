@@ -537,6 +537,25 @@ def run_period(
             xer_tables=xer_tables,
         )
 
+    # CPVIEW-01 stage A (contract 1.8): the critical path views and the sandbox sample, on this
+    # run's own draws. The replay must reproduce the run exactly or the period stops here.
+    from src.am.critical_path_views import build_critical_path_views, build_sandbox
+    from src.am.json_writer import sandbox_json_filename, write_sandbox_json
+    logger.info("Computing critical path views (driving-path groups, P80 waterfall)")
+    critical_path_views, cp_replay = build_critical_path_views(
+        cond_result,
+        deterministic_finish_days=deterministic_finish_h / hours_per_day,
+        xer_tables=xer_tables,
+    )
+    sandbox = build_sandbox(
+        cp_replay, cond_result, register_path=register_path, seed=seed,
+        integrated_result=integrated_result, xer_tables=xer_tables,
+        period={"period_end_date": period_end.isoformat(),
+                "project_key": pinputs.project,
+                "period_file": None},
+    )
+    del cp_replay
+
     # Metrics layer.
     logger.info("Computing AM metrics")
     per_activity_bands = compute_per_activity_p_bands(
@@ -633,9 +652,15 @@ def run_period(
         workbook_path=workbook_path,
     )
 
-    # JSON write.
+    # JSON write. The sandbox side file first, so the period JSON can name it.
+    from src.am.json_writer import period_json_filename
+    sandbox["period"]["period_file"] = period_json_filename(period_end)
+    sandbox_path = write_sandbox_json(sandbox, output_dir, period_end)
+    logger.info("Wrote sandbox sample %s (%d bytes)", sandbox_path, sandbox_path.stat().st_size)
     logger.info("Writing period JSON to %s", output_dir)
     period_json = write_period_json(
+        critical_path_views=critical_path_views,
+        sandbox_file=sandbox_json_filename(period_end),
         conditional_result=cond_result,
         am_metrics=am_metrics,
         workbook_data=workbook_data,

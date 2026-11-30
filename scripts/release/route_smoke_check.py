@@ -19,7 +19,8 @@ Checks:
      one fails);
   1. every route in `dashboard/out/` hard-loads 200 with a `text/html` content type;
   2. an unknown path returns 404;
-  3. each named project's served period JSONs byte-match `data/<project>/`;
+  3. each named project's served period JSONs, and their what-if samples, byte-match
+     `data/<project>/`;
   4. the served `/data/projects.json` lists exactly the projects named for publication.
 
 Run by the operator against a PREVIEW; the tests run it only offline:
@@ -72,12 +73,15 @@ KNOWN_PATHNAME_SITES = {
         "roleFromPathname: prefix match, slash-safe by construction",
     ("components/PeriodFreshnessBanner.tsx", 'const isAnalyst = roleFromPathname(pathname) === "analyst";'):
         "role, through roleFromPathname(), so slash-safe",
+    ("components/AskBox.tsx", "const hidden = NO_ASK_PATHS.has(normalisePath(pathname));"):
+        "Ask box hidden on the what-if page (CPVIEW-01 D-2)",
 }
 
 # A line is pathname-DEPENDENT when it mentions `pathname` AND discriminates on it. Operator-based,
 # not shape-based: `normalisePath(pathname) === normalisePath(p.href)` must count.
 _USES_PATHNAME = re.compile(r"\bpathname\b")
-_DISCRIMINATES = re.compile(r"===|!==|\.startsWith\(|\.includes\(|\[[^\]]*pathname[^\]]*\]")
+# `.has(` since CPVIEW-01 stage D: a Set lookup on the path discriminates as an index does.
+_DISCRIMINATES = re.compile(r"===|!==|\.startsWith\(|\.includes\(|\.has\(|\[[^\]]*pathname[^\]]*\]")
 _COMMENT = re.compile(r"^\s*(//|\*|/\*)")
 _SKIP_PARTS = {"node_modules", ".next", "out", ".vercel", "__tests__"}
 
@@ -199,12 +203,16 @@ def check_404(report: Report, base: str, fetch: Fetch) -> None:
 
 def check_period_json(report: Report, base: str, fetch: Fetch, data_dir: Path,
                       named: list[str]) -> None:
-    print("3. Each named project's period JSONs are served and byte-match data/<project>/")
+    print("3. Each named project's period JSONs and what-if samples are served and byte-match "
+          "data/<project>/")
     for project in named:
         local = sorted((data_dir / project).glob("period_*.json"))
         if not local:
             report.fail(f"no period_*.json under {data_dir / project}")
             continue
+        # CPVIEW-01: a period's what-if sample ships with it, so it is checked with it.
+        local += sorted(p.with_name(p.name.replace("period_", "sandbox_", 1)) for p in local
+                        if p.with_name(p.name.replace("period_", "sandbox_", 1)).is_file())
         for path in local:
             status, _, body, _ = fetch(f"{base}/data/{project}/{path.name}", True)
             if status != 200:

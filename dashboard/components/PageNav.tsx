@@ -1,5 +1,5 @@
 /**
- * Per-role page nav (4 tabs).
+ * Per-role page nav (PM 6 tabs, Analyst 4).
  *
  * Role derived from `usePathname()` (URL is the source of truth per
  * Phase 3.D refactor). Active tab highlighted by comparing pathname to
@@ -17,9 +17,11 @@ import { normalisePath, roleFromPathname } from "@/lib/PeriodContext";
 
 const PM_PAGES: { href: string; label: string }[] = [
   { href: "/", label: "1. How much and when" },
-  { href: "/risks/", label: "2. What's driving risk" },
-  { href: "/mitigations/", label: "3. What we could do" },
-  { href: "/changes/", label: "4. What changed" },
+  { href: "/schedule/", label: "2. When we'll finish" },
+  { href: "/risks/", label: "3. What's driving risk" },
+  { href: "/mitigations/", label: "4. What we could do" },
+  { href: "/changes/", label: "5. What changed" },
+  { href: "/what-if/", label: "6. What if" },
 ];
 
 const ANALYST_PAGES: { href: string; label: string }[] = [

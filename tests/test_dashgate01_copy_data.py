@@ -120,3 +120,21 @@ def test_a_publish_list_naming_no_showcase_marks_none(tmp_path):
     assert _copy(root).returncode == 0
     index = root / "dashboard" / "public" / "data" / "synthetic_wind" / "index.json"
     assert "showcase" not in json.loads(index.read_text(encoding="utf-8"))
+
+
+def test_a_shipped_periods_sandbox_ships_with_it_and_an_unnamed_projects_does_not(tmp_path):
+    """CPVIEW-01 stage D: the what-if page fetches sandbox_<period>.json beside its period."""
+    root = _layout(tmp_path)
+    sandbox = PERIOD.replace("period_", "sandbox_")
+    for project in ("synthetic_wind", "third_unnamed"):
+        (root / "data" / project / sandbox).write_text('{"kind": "what-if sandbox sample"}',
+                                                       encoding="utf-8")
+    (root / "data" / "synthetic_wind" / "sandbox_20990101.json").write_text("{}", encoding="utf-8")
+    r = _copy(root)
+    assert r.returncode == 0, r.stderr
+    target = root / "dashboard" / "public" / "data"
+    assert sorted(p.name for p in (target / "synthetic_wind").iterdir()) == [
+        "index.json", PERIOD, sandbox]  # the orphan sandbox (no period) is not copied
+    assert not (target / "third_unnamed").exists()
+    assert json.loads((target / "synthetic_wind" / "index.json").read_text(
+        encoding="utf-8"))["periods"] == [PERIOD]

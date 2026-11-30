@@ -169,8 +169,16 @@ function copyPeriodJsons() {
     const from = path.join(SOURCE_DIR, project);
     const to = path.join(TARGET_DIR, project);
     ensureDir(to);
+    let sandboxes = 0;
     for (const name of periods) {
       fs.copyFileSync(path.join(from, name), path.join(to, name));
+      // CPVIEW-01 stage D: the period's what-if sandbox sample travels with it, and only with a
+      // period that ships. The what-if page fetches it on demand; nothing else reads it.
+      const sandbox = name.replace(/^period_/, "sandbox_");
+      if (fs.existsSync(path.join(from, sandbox))) {
+        fs.copyFileSync(path.join(from, sandbox), path.join(to, sandbox));
+        sandboxes += 1;
+      }
     }
     // Per-project manifest: a static export cannot list a directory over HTTP, so the loader
     // has nothing to enumerate without one.
@@ -188,7 +196,7 @@ function copyPeriodJsons() {
       ),
       "utf-8",
     );
-    projects.push({ project, periods: periods.length });
+    projects.push({ project, periods: periods.length, sandboxes });
   }
 
   // Root manifest: which projects exist. The app reads this first to decide what `?project=`
@@ -207,8 +215,8 @@ function copyPeriodJsons() {
   console.log(
     `[copy-data] Copied ${total} period file(s) across ${projects.length} project(s) to ${TARGET_DIR}.`,
   );
-  for (const { project, periods } of projects) {
-    console.log(`[copy-data]   ${project}: ${periods} period(s)`);
+  for (const { project, periods, sandboxes } of projects) {
+    console.log(`[copy-data]   ${project}: ${periods} period(s), ${sandboxes} what-if sample(s)`);
   }
 }
 

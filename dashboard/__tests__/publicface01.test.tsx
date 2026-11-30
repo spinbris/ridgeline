@@ -12,6 +12,8 @@ import { routeState } from "./setup";
 import { PeriodProvider } from "@/lib/PeriodContext";
 import { StatusBadge } from "@/components/StatusBadge";
 import MitigationsPage from "@/app/mitigations/page";
+import SchedulePage from "@/app/schedule/page";
+import WhatIfPage from "@/app/what-if/page";
 import PmPage1 from "@/app/page";
 import DriversPage from "@/app/analyst/drivers/page";
 import AuditPage from "@/app/analyst/audit/page";
@@ -62,6 +64,8 @@ describe("rendered pages carry no internal reference", () => {
   const pages: [string, string, () => React.ReactNode, RegExp][] = [
     ["/mitigations", "mitigations", () => <MitigationsPage />, /No mitigations have been proposed/],
     ["/", "PM landing", () => <PmPage1 />, /No milestones are listed for this period/],
+    ["/schedule", "schedule", () => <SchedulePage />, /What is the schedule contingency made of/],
+    ["/what-if", "what if", () => <WhatIfPage />, /What-if, not the certified figure/],
     ["/analyst/drivers", "drivers", () => <DriversPage />, /not yet implemented/],
     ["/analyst/activities", "activities", () => <ActivitiesPage />, /Activity-level detail/],
     ["/analyst/audit", "audit", () => <AuditPage />, /Calibration gates/],

@@ -82,14 +82,50 @@ def test_finish_table_counts_delay_from_the_plan():
     assert [r["Delay after the plan (working days)"] for r in rows] == ["68", "102", "120"]
 
 
-def test_schedule_loo_ranks_by_finish_saved_and_keeps_schedule_risks_only():
-    beta = {"risk_ids_dual": ["A", "B"], "leave_one_out": {"rows": [
-        {"risk_id": "A", "finish_saved_days": 3.0, "saved_dollars": 1.0},
-        {"risk_id": "B", "finish_saved_days": 9.0, "saved_dollars": 1.0},
-        {"risk_id": "C", "finish_saved_days": 20.0, "saved_dollars": 1.0}]}}
-    table = rl.schedule_loo_table(beta, {})
-    assert [r["Risk"] for r in table] == ["B", "A"]
-    assert "removing B alone" in rl.schedule_loo_sentence(table)
+def _cp(steps, absorbed=(), groups=()):
+    return {"critical_path": {"reproduced": True, "groups": list(groups), "waterfall": {
+        "p_level": 80, "p80_delay_working_days": sum(s[1] for s in steps),
+        "steps": [{"step": i + 1, "risk_id": rid, "working_days": d,
+                   "p80_after_working_days": round(sum(x[1] for x in steps[i + 1:]), 2)}
+                  for i, (rid, d) in enumerate(steps)],
+        "absorbed": list(absorbed)}}}
+
+
+def test_hulett_table_telescopes_and_keeps_the_removal_order():
+    """CPVIEW-01 stage B: the steps sum to the P80 delay, in the order removed."""
+    beta = _cp([("B", 15.0), ("A", 20.0), ("C", 5.0)], absorbed=["D"])
+    table = rl.hulett_table(beta, {"B": "Grid"})
+    assert [r["Risk"] for r in table] == ["B", "A", "C"]
+    assert sum(float(r["P80 finish delay removed (working days)"]) for r in table) == 40.0
+    assert table[-1]["P80 delay left (working days)"] == "0.0"
+    assert table[0]["Title"] == "Grid" and table[1]["Share of the delay"] == "50%"
+    text = rl.hulett_sentence(beta)
+    assert "removing B first saves 15.0 days, after which A is worth 20.0" in text
+    assert "D adds nothing at P80" in text
+    assert g.retired_terms(text) == [] and g.unpriced_days(text) == []
+
+
+def test_a_withheld_replay_prints_no_table_and_says_why():
+    beta = {"critical_path": {"reproduced": False, "withheld": "4 of 100 iterations differ"}}
+    assert rl.hulett_table(beta, {}) == []
+    assert "withheld" in rl.hulett_sentence(beta)
+    assert rl.late_paths_sentence(beta) == ""
+
+
+def test_late_paths_names_the_top_two_groups_from_the_schedule():
+    groups = [
+        {"path": "Deterministic critical path", "leaves_deterministic_path": False,
+         "driving_risk_id": "A", "share": 0.29},
+        {"path": "Grid & Substation", "leaves_deterministic_path": True,
+         "driving_risk_id": "B", "share": 0.24},
+        {"path": "Civil", "leaves_deterministic_path": True, "driving_risk_id": "C",
+         "share": 0.1}]
+    text = rl.late_paths_sentence(_cp([("A", 1.0)], groups=groups))
+    assert "in 29% of iterations the finish is set on the planned critical path, mostly by A" \
+        in text
+    assert "24% of iterations the finish is set through Grid & Substation, mostly by B" in text
+    assert "Civil" not in text
+    assert g.retired_terms(text) == [] and g.unpriced_days(text) == []
 
 
 def test_criticality_sentence_counts_bands():

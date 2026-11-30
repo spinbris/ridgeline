@@ -12,6 +12,7 @@
 
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Card } from "@/components/Card";
@@ -23,16 +24,25 @@ import {
   type AskConfig,
   type AskOutcome,
 } from "@/lib/askConfig";
-import { usePeriodContext } from "@/lib/PeriodContext";
+import { normalisePath, usePeriodContext } from "@/lib/PeriodContext";
+
+/**
+ * Pages the Ask box is not shown on. CPVIEW-01 D-2: the what-if page computes figures the
+ * service has never seen, so a question asked there could only be answered about the certified
+ * period while the reader is looking at something else.
+ */
+const NO_ASK_PATHS = new Set(["/what-if"]);
 
 export function AskBox({ config = ASK_CONFIG }: { config?: AskConfig }) {
   const { status } = usePeriodContext();
+  const pathname = usePathname();
+  const hidden = NO_ASK_PATHS.has(normalisePath(pathname));
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<AskOutcome | null>(null);
 
-  if (!config.enabled || status.kind !== "ready") return null;
+  if (!config.enabled || status.kind !== "ready" || hidden) return null;
   const periodId = periodIdFrom(status.filename);
   if (periodId === null) return null;
   const { project } = status;

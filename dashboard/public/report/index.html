@@ -7760,7 +7760,7 @@ a.anchor-link {
   }
 </style>
 <!-- End of mermaid configuration --></head>
-<body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light"><div id="reportpage-label" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#1a2332;color:#fff;padding:14px 20px;line-height:1.5;font-size:14px"><strong>Tropic Ridge Wind Farm - technical risk report (synthetic)</strong><br>Synthetic, illustrative data on a fictional project. This is not a client deliverable and is not for funding decisions.<br>Run 2026-11-06 &middot; engine commit <code title="98c5869872533504552f6a7926c5acb1b22c9089">98c5869</code> &middot; seed 42 &middot; 100,000 iterations &middot; <a href="/" style="color:#9cc3ff">Back to the dashboard</a></div>
+<body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light"><div id="reportpage-label" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#1a2332;color:#fff;padding:14px 20px;line-height:1.5;font-size:14px"><strong>Tropic Ridge Wind Farm - technical risk report (synthetic)</strong><br>Synthetic, illustrative data on a fictional project. This is not a client deliverable and is not for funding decisions.<br>Run 2026-11-30 &middot; engine commit <code title="53bec888d887579dc041c7dbaa6aaafb730049d4">53bec88</code> &middot; seed 42 &middot; 100,000 iterations &middot; <a href="/" style="color:#9cc3ff">Back to the dashboard</a></div>
 <main><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs jp-mod-noInput" id="cell-id=5d7122ac0cf6">
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noInput" id="cell-id=426fdffc909f">
 <div class="jp-Cell-outputWrapper">
@@ -7776,11 +7776,11 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
 <p><strong>Project:</strong> Tropic Ridge Wind Farm<br/>
-<strong>Run date:</strong> 2026-11-06<br/>
+<strong>Run date:</strong> 2026-11-30<br/>
 <strong>Iterations:</strong> 100,000<br/>
 <strong>Seed:</strong> 42<br/>
 <strong>Day rate:</strong> $35,000/wd<br/>
-<strong>Engine SHA:</strong> <code>98c5869872533504552f6a7926c5acb1b22c9089</code></p>
+<strong>Engine SHA:</strong> <code>53bec888d887579dc041c7dbaa6aaafb730049d4</code></p>
 </div>
 </div>
 </div>
@@ -7799,7 +7799,7 @@ a.anchor-link {
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
-<p>This report is the baseline analysis run on 06/11/2026: the register and programme as they stood before delivery began. The app shows the latest reporting month, so its figures move as risks fire, retire and are mitigated.</p>
+<p>This report is the baseline analysis run on 30/11/2026: the register and programme as they stood before delivery began. The app shows the latest reporting month, so its figures move as risks fire, retire and are mitigated.</p>
 </div>
 </div>
 <div class="jp-OutputArea-child">
@@ -8201,12 +8201,22 @@ a.anchor-link {
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
-<h4 id="Schedule-drivers-on-the-replay">Schedule drivers on the replay<a class="anchor-link" href="#Schedule-drivers-on-the-replay">¶</a></h4>
+<h4 id="Which-way-the-project-goes-late">Which way the project goes late<a class="anchor-link" href="#Which-way-the-project-goes-late">¶</a></h4>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
-<p>On the replay itself, removing WT-021 alone would bring the P80 finish in by 15.3 working days, and WT-008 by 12.4. As with cost, the savings do not add: two risks on parallel paths can each be absorbed while the other still drives the finish.</p>
+<p>Tracing each iteration back from its finish date: in 29% of iterations the finish is set on the planned critical path, mostly by WT-008; in 24% of iterations the finish is set through Grid &amp; Substation, mostly by WT-021.</p>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<h4 id="What-the-schedule-contingency-is-made-of">What the schedule contingency is made of<a class="anchor-link" href="#What-the-schedule-contingency-is-made-of">¶</a></h4>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<p>What the P80 finish delay of 99.9 working days is made of. Each risk is removed in turn, choosing at each step the one whose removal brings the P80 finish in most, with every other draw held fixed. The steps add up to the whole delay. The order matters: removing WT-021 first saves 15.3 days, after which WT-008 is worth 19.8, because the paths they sit on compete to set the finish. A risk's saving here depends on what was removed before it, so the rows are not each risk's own effect. Once these are removed the P80 delay is zero, so WT-026 and WT-027 add nothing at P80: their delay is absorbed by float or set behind a parallel path.</p>
 </div>
 </div>
 <div class="jp-OutputArea-child">
@@ -8214,51 +8224,118 @@ a.anchor-link {
 <table border="1" class="dataframe">
 <thead>
 <tr style="text-align: right;">
+<th>Step</th>
 <th>Risk</th>
 <th>Title</th>
-<th>P80 finish delay saved if removed (working days)</th>
+<th>P80 finish delay removed (working days)</th>
+<th>P80 delay left (working days)</th>
+<th>Share of the delay</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td>1</td>
 <td>WT-021</td>
 <td>Grid connection redesign</td>
 <td>15.3</td>
+<td>84.6</td>
+<td>15%</td>
 </tr>
 <tr>
+<td>2</td>
 <td>WT-008</td>
 <td>WTG delivery delay (long-lead)</td>
-<td>12.4</td>
+<td>19.8</td>
+<td>64.8</td>
+<td>20%</td>
 </tr>
 <tr>
-<td>WT-022</td>
-<td>Network operator approval delay</td>
-<td>7.8</td>
-</tr>
-<tr>
+<td>3</td>
 <td>WT-001</td>
 <td>Turbine foundation rework</td>
-<td>6.9</td>
+<td>8.1</td>
+<td>56.7</td>
+<td>8%</td>
 </tr>
 <tr>
+<td>4</td>
 <td>WT-024</td>
 <td>Grid compliance test failure</td>
-<td>5.9</td>
+<td>6.3</td>
+<td>50.5</td>
+<td>6%</td>
 </tr>
 <tr>
+<td>5</td>
 <td>WT-031</td>
 <td>SCADA integration defects</td>
-<td>5.3</td>
+<td>6.2</td>
+<td>44.2</td>
+<td>6%</td>
 </tr>
 <tr>
+<td>6</td>
 <td>WT-012</td>
 <td>Erection weather standby</td>
-<td>5.2</td>
+<td>6.0</td>
+<td>38.2</td>
+<td>6%</td>
 </tr>
 <tr>
+<td>7</td>
+<td>WT-028</td>
+<td>Power transformer delivery delay</td>
+<td>7.1</td>
+<td>31.2</td>
+<td>7%</td>
+</tr>
+<tr>
+<td>8</td>
 <td>WT-002</td>
 <td>Access road wet-weather damage</td>
+<td>5.3</td>
+<td>25.9</td>
+<td>5%</td>
+</tr>
+<tr>
+<td>9</td>
+<td>WT-022</td>
+<td>Network operator approval delay</td>
+<td>4.6</td>
+<td>21.3</td>
+<td>5%</td>
+</tr>
+<tr>
+<td>10</td>
+<td>WT-009</td>
+<td>Main crane mobilisation delay</td>
+<td>7.2</td>
+<td>14.1</td>
+<td>7%</td>
+</tr>
+<tr>
+<td>11</td>
+<td>WT-003</td>
+<td>Unforeseen ground conditions</td>
 <td>4.5</td>
+<td>9.6</td>
+<td>4%</td>
+</tr>
+<tr>
+<td>12</td>
+<td>WT-032</td>
+<td>Turbine commissioning faults</td>
+<td>5.5</td>
+<td>4.1</td>
+<td>6%</td>
+</tr>
+<tr>
+<td>13</td>
+<td>WT-020</td>
+<td>HV array cable test failures</td>
+<td>4.1</td>
+<td>0.0</td>
+<td>4%</td>
 </tr>
 </tbody>
 </table>
@@ -9056,6 +9133,10 @@ a.anchor-link {
 <td>The P80 with a risk, less the P80 with that risk removed and every other draw held fixed: what removing that risk alone would save.</td>
 </tr>
 <tr>
+<td>Sequential removal</td>
+<td>Removing risks one at a time, each time the one that brings the P80 finish in most, with every other draw held fixed. The steps add up to the whole P80 delay (Hulett's method).</td>
+</tr>
+<tr>
 <td>P80</td>
 <td>The value that 80% of simulated outcomes do not exceed.</td>
 </tr>
@@ -9312,7 +9393,7 @@ a.anchor-link {
 </tr>
 <tr>
 <td>Run date</td>
-<td>2026-11-06</td>
+<td>2026-11-30</td>
 </tr>
 <tr>
 <td>Package version</td>
@@ -9320,7 +9401,7 @@ a.anchor-link {
 </tr>
 <tr>
 <td>Engine commit</td>
-<td>98c5869872533504552f6a7926c5acb1b22c9089</td>
+<td>53bec888d887579dc041c7dbaa6aaafb730049d4</td>
 </tr>
 <tr>
 <td>Iterations</td>

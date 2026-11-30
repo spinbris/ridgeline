@@ -42,9 +42,35 @@ N_ITER = 1_000
 SEED = 42
 
 
-@pytest.fixture(scope="module", params=SHIPPED)
+#: CPVIEW-01 (10/11/2026): the day this module was written to expect came with WINDREAL-01. The
+#: wind schedule's substation path now carries float, five wind drivers gate on it, and the replay
+#: absorbs delay the additive sum does not (second-pass review finding 3; CPMINERT-01 updated).
+#: The finding still holds on the road project, so it stays asserted there; wind is asserted the
+#: other way round below, so neither direction can drift unnoticed.
+STILL_INERT = tuple(p for p in SHIPPED if p != "synthetic_wind")
+NO_LONGER_INERT = tuple(p for p in SHIPPED if p not in STILL_INERT)
+
+
+@pytest.fixture(scope="module", params=STILL_INERT)
 def measured(request):
     return measure(request.param, N_ITER, SEED)
+
+
+@pytest.fixture(scope="module", params=NO_LONGER_INERT)
+def measured_absorbing(request):
+    return measure(request.param, N_ITER, SEED)
+
+
+@pytest.mark.slow
+def test_the_wind_network_absorbs_delay_the_additive_sum_does_not(measured_absorbing):
+    """The reverse of CPMINERT-01 on wind, measured: some gates carry float and the replay sits
+    below the additive sum on some iterations, never above it."""
+    m = measured_absorbing
+    assert m["violations"] == 0, f"{m['project']}: additive < replay; the reproduction is wrong"
+    assert m["n_gates_zero_float"] < m["n_drivers"], (
+        f"{m['project']}: every driver gates at zero float again; CPMINERT-01 applies once more")
+    assert float((m["additive"] - m["replay"]).max()) > 0.01, (
+        f"{m['project']}: the replay equals the additive sum again; re-read CPMINERT-01")
 
 
 @pytest.mark.slow

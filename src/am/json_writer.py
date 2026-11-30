@@ -62,7 +62,7 @@ logger = logging.getLogger(__name__)
 # risks[].divergence_flag field (Doc 3 contract v2.4 -> v2.5). A field
 # removal must move the version so a consumer can detect it; zod accepts
 # the new value. Structural-major stays 1; this is a contract-minor bump.
-SCHEMA_VERSION = "1.7"  # RISKDRV-01 stage 3: shared drivers and the owner-view finish
+SCHEMA_VERSION = "1.8"  # CPVIEW-01 stage A: the critical path views
 # 1.3 = PROVCRLF01 (input_sha256 values became {method, value} records).
 # 1.4 = stage 7 part B / SPEC §5.2 decision C2, ruled 05/09/2026: the integrated
 # cost-plus-schedule result reaches the cycle, in a NEW top-level block rather than inside
@@ -85,6 +85,11 @@ SCHEMA_VERSION = "1.7"  # RISKDRV-01 stage 3: shared drivers and the owner-view 
 # 1.7 = RISKDRV-01 stage 3 (Director, 03/11/2026): `integrated` gains `owner_view` (the
 # drivers-on finish the total and the JCL read) and `shared_drivers` (each driver with its masked
 # leave-one-out). Both null when the register declares no driver; nothing else moves.
+# 1.8 = CPVIEW-01 stage A (Director, 10/11/2026; decision 1 gives 1.8 to CPVIEW-01 and 1.9 to
+# the stage split): a top-level `critical_path` block, event-risk basis (decision 2). The finish
+# against the status date, the driving-path groups and the sequential-removal waterfall at P80,
+# all on the period run's own draws and replayed only after the replay reproduces the run.
+# Optional, like `integrated`; nothing that was in 1.7 moves.
 HOURS_PER_DAY = 8.0
 
 # AM08 / AIA-01: presentation threshold for period-over-period per-risk
@@ -1028,6 +1033,89 @@ def _build_jcl(
     }
 
 
+def _build_critical_path(
+    views: dict[str, Any],
+    *,
+    project_finish_hours: np.ndarray,
+    project_start: _dt.date,
+    deterministic_finish_hours: float,
+    period_end_date: _dt.date,
+    sandbox_file: str | None,
+) -> dict[str, Any]:
+    """1.8 (CPVIEW-01 A2, A3): the critical path views as dates and working days.
+
+    The finish dates are the headline's own (same percentile of the same finish hours, same
+    calendar arithmetic), so this block and `headline` cannot disagree. Working days from the
+    status date use the same 5-in-7 conversion the dates do.
+    """
+    det_wd = float(deterministic_finish_hours) / HOURS_PER_DAY
+
+    def _date(wd: float) -> str:
+        return _isoformat_date(_working_days_to_calendar_date(project_start, wd))
+
+    status_wd = (period_end_date - project_start).days / CALENDAR_DAYS_PER_WORKING_DAY
+
+    def _from_status(p: int) -> int:
+        return int(round(float(np.percentile(project_finish_hours, p)) / HOURS_PER_DAY
+                         - status_wd))
+
+    groups = []
+    for g in views["groups"]:
+        groups.append({
+            **{k: v for k, v in g.items() if k not in ("sections", "risks")},
+            "p50_finish": _date(det_wd + g["p50_delay_working_days"]),
+            "p90_finish": _date(det_wd + g["p90_delay_working_days"]),
+            "sections": [{**s, "start_date": _date(s["start_working_days"]),
+                          "finish_date": _date(s["finish_working_days"])}
+                         for s in g["sections"]],
+            "risks": [{**r, "bites_date": (_date(r["bites_at_working_days"])
+                                           if r["bites_at_working_days"] is not None else None)}
+                      for r in g["risks"]],
+        })
+    return {
+        "basis": views["basis"],
+        "iterations": views["iterations"],
+        "reproduced": views["reproduced"],
+        "status_date": _isoformat_date(period_end_date),
+        "planned_finish": _date(det_wd),
+        "chance_on_plan": views["chance_on_plan"],
+        "p50_finish": _date(float(np.percentile(project_finish_hours, 50)) / HOURS_PER_DAY),
+        "p80_finish": _date(float(np.percentile(project_finish_hours, 80)) / HOURS_PER_DAY),
+        "p50_working_days_from_status": _from_status(50),
+        "p80_working_days_from_status": _from_status(80),
+        "p50_delay_working_days": views["p50_delay_working_days"],
+        "p80_delay_working_days": views["p80_delay_working_days"],
+        "deterministic_path_sections": list(views["deterministic_path_sections"]),
+        "groups": groups,
+        "other_share": views["other_share"],
+        "other_count": views["other_count"],
+        "top_n": views["top_n"],
+        "share_floor": views["share_floor"],
+        "path_section_share_floor": views["path_section_share_floor"],
+        "waterfall": views["waterfall"],
+        "sandbox_file": sandbox_file,
+    }
+
+
+def _validate_critical_path(cp: dict[str, Any]) -> None:
+    """1.8 rules: shares are fractions, groups ranked, the waterfall telescopes."""
+    shares = [g["share"] for g in cp["groups"]]
+    if shares != sorted(shares, reverse=True):
+        raise JsonWriterError("critical_path.groups not sorted by share desc")
+    if not all(0.0 <= v <= 1.0 for v in [*shares, cp["other_share"], cp["chance_on_plan"]]):
+        raise JsonWriterError("critical_path: a share outside [0, 1]")
+    if sum(shares) + cp["other_share"] > 1.0 + 1e-3:
+        raise JsonWriterError("critical_path: group shares sum past 1")
+    wf = cp["waterfall"]
+    total = wf[f"p{wf['p_level']}_delay_working_days"]
+    steps = sum(s["working_days"] for s in wf["steps"])
+    # Each step is rounded to 0.01 d, so the sum may drift by half a hundredth per step.
+    if abs(steps - total) > 0.005 * max(1, len(wf["steps"])) + 1e-9:
+        raise JsonWriterError(
+            f"critical_path.waterfall steps sum to {steps:.2f}, not the P{wf['p_level']} "
+            f"delay {total:.2f}")
+
+
 def _build_audit(
     *,
     config: dict[str, Any],
@@ -1186,6 +1274,22 @@ def period_json_filename(period_end_date: _dt.date) -> str:
     return f"period_{period_end_date.strftime('%Y%m%d')}.json"
 
 
+def sandbox_json_filename(period_end_date: _dt.date) -> str:
+    """CPVIEW-01 A4: the what-if sandbox's side file. Never a ``period_*`` name, so no reader of
+    the certified record (trend, delta, bridge, publish) can pick it up."""
+    return f"sandbox_{period_end_date.strftime('%Y%m%d')}.json"
+
+
+def write_sandbox_json(sandbox: dict[str, Any], output_dir: Path,
+                       period_end_date: _dt.date) -> Path:
+    """Write the sandbox sample compactly, LF-only like the period JSON (JSONEOL-01)."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    path = output_dir / sandbox_json_filename(period_end_date)
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        json.dump(sandbox, fh, separators=(",", ":"), ensure_ascii=False)
+    return path
+
+
 def previous_period_json(output_dir: Path, period_end_date: _dt.date) -> Path | None:
     """The latest period file in ``output_dir`` dated before this one: the delta's and the
     bridge's "last period", found the same way for both."""
@@ -1221,6 +1325,8 @@ def write_period_json(
     engine_provenance: dict[str, Any] | None = None,
     integrated_result: Any | None = None,
     integrated_unavailable_reason: str | None = None,
+    critical_path_views: dict[str, Any] | None = None,
+    sandbox_file: str | None = None,
 ) -> Path:
     """Compose, validate, and write the period JSON.
 
@@ -1354,6 +1460,18 @@ def write_period_json(
             meta["contingency_illustrative"] = True
     elif integrated_unavailable_reason:
         audit["integrated_unavailable"] = integrated_unavailable_reason
+
+    # Contract 1.8 (CPVIEW-01): optional, like `integrated`.
+    if critical_path_views is not None:
+        doc["critical_path"] = _build_critical_path(
+            critical_path_views,
+            project_finish_hours=schedule_result.project_finish_hours,
+            project_start=project_start,
+            deterministic_finish_hours=deterministic_finish_hours,
+            period_end_date=period_end_date,
+            sandbox_file=sandbox_file,
+        )
+        _validate_critical_path(doc["critical_path"])
 
     _validate(doc)
 
