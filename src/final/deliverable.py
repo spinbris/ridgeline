@@ -366,6 +366,12 @@ def run_engines(inputs: DeliverableInputs) -> EngineResults:
         p_level=int(config.reporting_p_level),
     )
 
+    # --- CPVIEW-01 stage B: the Hulett waterfall and late-path groups, on this run --------
+    # A replay of the run's own draws, proved equal to it iteration by iteration before
+    # anything is read off it; withheld (not raised) when it is not. Read-only: no draw moves.
+    from src.am.critical_path_views import build_report_critical_path_views
+    critical_path = build_report_critical_path_views(stage3_result, s3_cfg.schedule_mc_config)
+
     # --- INTSCURVE-01 Part B: the base layer, on its own stream (Reviewer R1) ------------
     # Never through config.layer1_config, which run_cost_layer would add into the cost arm and
     # so into every headline. A separate draw on layer1_generator(seed): every event-risk array
@@ -427,6 +433,7 @@ def run_engines(inputs: DeliverableInputs) -> EngineResults:
             **_stage3_beta_dict(
                 stage3_result, corr_curves=corr_curves if corr_reproduces else None),
             "leave_one_out": leave_one_out,
+            "critical_path": critical_path,
             "base_layer": base_layer,
         },
         stage3_config=s3_cfg,

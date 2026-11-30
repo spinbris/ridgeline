@@ -1,10 +1,10 @@
 {
-  "schema_version": "1.7",
+  "schema_version": "1.8",
   "meta": {
     "period_end_date": "2026-02-28",
     "previous_period_end_date": null,
-    "engine_run_date": "2026-11-03T00:51:53Z",
-    "engine_run_hash": "0fd90410-b805-4511-9082-11942823f097",
+    "engine_run_date": "2026-11-10T07:11:39Z",
+    "engine_run_hash": "a829931a-9027-4bb3-8f66-3a2dc5728d40",
     "register_version": "Tropic Ridge Wind Farm",
     "workbook_filename": "wind_period_01.xlsx",
     "xer_filename": "wind_schedule.xer",
@@ -13,12 +13,12 @@
     "seed_source": "override",
     "project_key": "synthetic_wind",
     "project_display_name": "Tropic Ridge Wind Farm",
-    "engine_sha": "792d675a30511cf08e87d83432b29808c9a6b67f",
+    "engine_sha": "dd136480807d46ae30d02278754817e4a40096ca",
     "engine_tree_dirty": false,
     "input_sha256": {
       "register": {
         "method": "git_blob_oid",
-        "value": "da4c09c5b498a8eaa18c0f14685260c73a35c5ee"
+        "value": "60d324941d049fb67ff7ed009c958997b182da23"
       },
       "xer": {
         "method": "git_blob_oid",
@@ -1286,5 +1286,813 @@
     "movements": [],
     "illustrative": false,
     "bridge": null
+  },
+  "critical_path": {
+    "basis": "event_only",
+    "iterations": 2000,
+    "reproduced": true,
+    "status_date": "2026-02-28",
+    "planned_finish": "2026-06-29",
+    "chance_on_plan": 0.0055,
+    "p50_finish": "2026-10-02",
+    "p80_finish": "2026-11-18",
+    "p50_working_days_from_status": 154,
+    "p80_working_days_from_status": 188,
+    "p50_delay_working_days": 67.98,
+    "p80_delay_working_days": 102.01,
+    "deterministic_path_sections": [
+      "Civil & Earthworks",
+      "Foundations",
+      "Turbine Erection",
+      "Electrical Reticulation",
+      "Grid & Substation",
+      "Commissioning"
+    ],
+    "groups": [
+      {
+        "rank": 1,
+        "path": "Deterministic critical path",
+        "leaves_deterministic_path": false,
+        "driving_risk_id": "WT-008",
+        "share": 0.2915,
+        "p50_delay_working_days": 80.9,
+        "p90_delay_working_days": 110.0,
+        "p50_finish": "2026-10-20",
+        "p90_finish": "2026-11-30",
+        "sections": [
+          {
+            "section": "Civil & Earthworks",
+            "on_deterministic_path": true,
+            "start_working_days": 0.0,
+            "finish_working_days": 30.0,
+            "start_date": "2025-04-28",
+            "finish_date": "2025-06-09"
+          },
+          {
+            "section": "Foundations",
+            "on_deterministic_path": true,
+            "start_working_days": 30.0,
+            "finish_working_days": 101.2,
+            "start_date": "2025-06-09",
+            "finish_date": "2025-09-16"
+          },
+          {
+            "section": "Turbine Erection",
+            "on_deterministic_path": true,
+            "start_working_days": 101.2,
+            "finish_working_days": 219.0,
+            "start_date": "2025-09-16",
+            "finish_date": "2026-02-28"
+          },
+          {
+            "section": "Electrical Reticulation",
+            "on_deterministic_path": true,
+            "start_working_days": 219.0,
+            "finish_working_days": 276.6,
+            "start_date": "2026-02-28",
+            "finish_date": "2026-05-20"
+          },
+          {
+            "section": "Grid & Substation",
+            "on_deterministic_path": true,
+            "start_working_days": 276.6,
+            "finish_working_days": 286.6,
+            "start_date": "2026-05-20",
+            "finish_date": "2026-06-03"
+          },
+          {
+            "section": "Commissioning",
+            "on_deterministic_path": true,
+            "start_working_days": 286.6,
+            "finish_working_days": 386.5,
+            "start_date": "2026-06-03",
+            "finish_date": "2026-10-21"
+          }
+        ],
+        "risks": [
+          {
+            "risk_id": "WT-008",
+            "drives_group": true,
+            "share": 1.0,
+            "mean_applied_working_days": 37.2,
+            "activity_id": "1007",
+            "activity_name": "WTG delivery gate",
+            "bites_at_working_days": 101.2,
+            "bites_date": "2025-09-16"
+          },
+          {
+            "risk_id": "WT-012",
+            "drives_group": false,
+            "share": 0.7907,
+            "mean_applied_working_days": 13.0,
+            "activity_id": "1009",
+            "activity_name": "Erection weather window gate",
+            "bites_at_working_days": 147.7,
+            "bites_date": "2025-11-20"
+          },
+          {
+            "risk_id": "WT-009",
+            "drives_group": false,
+            "share": 0.6467,
+            "mean_applied_working_days": 11.3,
+            "activity_id": "1008",
+            "activity_name": "Main crane availability gate",
+            "bites_at_working_days": 139.4,
+            "bites_date": "2025-11-09"
+          },
+          {
+            "risk_id": "WT-002",
+            "drives_group": false,
+            "share": 0.5249,
+            "mean_applied_working_days": 7.7,
+            "activity_id": "1003",
+            "activity_name": "Civil works weather-exposure gate",
+            "bites_at_working_days": 25.0,
+            "bites_date": "2025-06-02"
+          },
+          {
+            "risk_id": "WT-031",
+            "drives_group": false,
+            "share": 0.5197,
+            "mean_applied_working_days": 9.8,
+            "activity_id": "1028",
+            "activity_name": "SCADA integration gate",
+            "bites_at_working_days": 301.6,
+            "bites_date": "2026-06-24"
+          },
+          {
+            "risk_id": "WT-032",
+            "drives_group": false,
+            "share": 0.4666,
+            "mean_applied_working_days": 7.9,
+            "activity_id": "1030",
+            "activity_name": "Turbine commissioning gate",
+            "bites_at_working_days": 347.7,
+            "bites_date": "2026-08-27"
+          },
+          {
+            "risk_id": "WT-001",
+            "drives_group": false,
+            "share": 0.4477,
+            "mean_applied_working_days": 12.7,
+            "activity_id": "1006",
+            "activity_name": "Foundations-complete gate",
+            "bites_at_working_days": 94.5,
+            "bites_date": "2025-09-07"
+          },
+          {
+            "risk_id": "WT-003",
+            "drives_group": false,
+            "share": 0.3877,
+            "mean_applied_working_days": 8.9,
+            "activity_id": "1004",
+            "activity_name": "Ground conditions gate",
+            "bites_at_working_days": 30.0,
+            "bites_date": "2025-06-09"
+          }
+        ]
+      },
+      {
+        "rank": 2,
+        "path": "Grid & Substation",
+        "leaves_deterministic_path": true,
+        "driving_risk_id": "WT-021",
+        "share": 0.2405,
+        "p50_delay_working_days": 103.9,
+        "p90_delay_working_days": 146.5,
+        "p50_finish": "2026-11-21",
+        "p90_finish": "2027-01-20",
+        "sections": [
+          {
+            "section": "Civil & Earthworks",
+            "on_deterministic_path": true,
+            "start_working_days": 0.0,
+            "finish_working_days": 29.9,
+            "start_date": "2025-04-28",
+            "finish_date": "2025-06-08"
+          },
+          {
+            "section": "Foundations",
+            "on_deterministic_path": true,
+            "start_working_days": 29.9,
+            "finish_working_days": 101.3,
+            "start_date": "2025-06-08",
+            "finish_date": "2025-09-16"
+          },
+          {
+            "section": "Grid & Substation",
+            "on_deterministic_path": false,
+            "start_working_days": 101.3,
+            "finish_working_days": 304.1,
+            "start_date": "2025-09-16",
+            "finish_date": "2026-06-27"
+          },
+          {
+            "section": "Commissioning",
+            "on_deterministic_path": true,
+            "start_working_days": 304.1,
+            "finish_working_days": 408.0,
+            "start_date": "2026-06-27",
+            "finish_date": "2026-11-20"
+          }
+        ],
+        "risks": [
+          {
+            "risk_id": "WT-021",
+            "drives_group": true,
+            "share": 1.0,
+            "mean_applied_working_days": 63.4,
+            "activity_id": "1025",
+            "activity_name": "Grid connection gate",
+            "bites_at_working_days": 229.7,
+            "bites_date": "2026-03-15"
+          },
+          {
+            "risk_id": "WT-022",
+            "drives_group": false,
+            "share": 0.6403,
+            "mean_applied_working_days": 28.1,
+            "activity_id": "1023",
+            "activity_name": "Network operator approval gate",
+            "bites_at_working_days": 190.7,
+            "bites_date": "2026-01-19"
+          },
+          {
+            "risk_id": "WT-031",
+            "drives_group": false,
+            "share": 0.5177,
+            "mean_applied_working_days": 10.0,
+            "activity_id": "1028",
+            "activity_name": "SCADA integration gate",
+            "bites_at_working_days": 319.1,
+            "bites_date": "2026-07-18"
+          },
+          {
+            "risk_id": "WT-002",
+            "drives_group": false,
+            "share": 0.501,
+            "mean_applied_working_days": 7.7,
+            "activity_id": "1003",
+            "activity_name": "Civil works weather-exposure gate",
+            "bites_at_working_days": 25.0,
+            "bites_date": "2025-06-02"
+          },
+          {
+            "risk_id": "WT-001",
+            "drives_group": false,
+            "share": 0.4595,
+            "mean_applied_working_days": 13.1,
+            "activity_id": "1006",
+            "activity_name": "Foundations-complete gate",
+            "bites_at_working_days": 94.3,
+            "bites_date": "2025-09-07"
+          },
+          {
+            "risk_id": "WT-032",
+            "drives_group": false,
+            "share": 0.4553,
+            "mean_applied_working_days": 7.7,
+            "activity_id": "1030",
+            "activity_name": "Turbine commissioning gate",
+            "bites_at_working_days": 365.3,
+            "bites_date": "2026-09-21"
+          },
+          {
+            "risk_id": "WT-024",
+            "drives_group": false,
+            "share": 0.4262,
+            "mean_applied_working_days": 16.8,
+            "activity_id": "1032",
+            "activity_name": "Grid compliance hold-point gate",
+            "bites_at_working_days": 379.8,
+            "bites_date": "2026-10-11"
+          },
+          {
+            "risk_id": "WT-026",
+            "drives_group": false,
+            "share": 0.3992,
+            "mean_applied_working_days": 6.5,
+            "activity_id": "1017",
+            "activity_name": "Substation civils gate",
+            "bites_at_working_days": 126.3,
+            "bites_date": "2025-10-21"
+          },
+          {
+            "risk_id": "WT-027",
+            "drives_group": false,
+            "share": 0.3825,
+            "mean_applied_working_days": 4.2,
+            "activity_id": "1021",
+            "activity_name": "Substation E&I commissioning gate",
+            "bites_at_working_days": 173.1,
+            "bites_date": "2025-12-26"
+          },
+          {
+            "risk_id": "WT-003",
+            "drives_group": false,
+            "share": 0.3763,
+            "mean_applied_working_days": 9.1,
+            "activity_id": "1004",
+            "activity_name": "Ground conditions gate",
+            "bites_at_working_days": 29.9,
+            "bites_date": "2025-06-08"
+          }
+        ]
+      },
+      {
+        "rank": 3,
+        "path": "Grid & Substation",
+        "leaves_deterministic_path": true,
+        "driving_risk_id": "WT-028",
+        "share": 0.0855,
+        "p50_delay_working_days": 61.6,
+        "p90_delay_working_days": 115.7,
+        "p50_finish": "2026-09-23",
+        "p90_finish": "2026-12-07",
+        "sections": [
+          {
+            "section": "Civil & Earthworks",
+            "on_deterministic_path": true,
+            "start_working_days": 0.0,
+            "finish_working_days": 30.0,
+            "start_date": "2025-04-28",
+            "finish_date": "2025-06-09"
+          },
+          {
+            "section": "Foundations",
+            "on_deterministic_path": true,
+            "start_working_days": 30.0,
+            "finish_working_days": 101.2,
+            "start_date": "2025-06-09",
+            "finish_date": "2025-09-16"
+          },
+          {
+            "section": "Grid & Substation",
+            "on_deterministic_path": false,
+            "start_working_days": 101.2,
+            "finish_working_days": 272.7,
+            "start_date": "2025-09-16",
+            "finish_date": "2026-05-14"
+          },
+          {
+            "section": "Commissioning",
+            "on_deterministic_path": true,
+            "start_working_days": 272.7,
+            "finish_working_days": 373.7,
+            "start_date": "2026-05-14",
+            "finish_date": "2026-10-03"
+          }
+        ],
+        "risks": [
+          {
+            "risk_id": "WT-028",
+            "drives_group": true,
+            "share": 1.0,
+            "mean_applied_working_days": 39.0,
+            "activity_id": "1018",
+            "activity_name": "Power transformer delivery gate",
+            "bites_at_working_days": 132.0,
+            "bites_date": "2025-10-29"
+          },
+          {
+            "risk_id": "WT-026",
+            "drives_group": false,
+            "share": 0.7018,
+            "mean_applied_working_days": 6.8,
+            "activity_id": "1017",
+            "activity_name": "Substation civils gate",
+            "bites_at_working_days": 126.2,
+            "bites_date": "2025-10-21"
+          },
+          {
+            "risk_id": "WT-027",
+            "drives_group": false,
+            "share": 0.6901,
+            "mean_applied_working_days": 4.5,
+            "activity_id": "1021",
+            "activity_name": "Substation E&I commissioning gate",
+            "bites_at_working_days": 207.0,
+            "bites_date": "2026-02-11"
+          },
+          {
+            "risk_id": "WT-031",
+            "drives_group": false,
+            "share": 0.5556,
+            "mean_applied_working_days": 9.7,
+            "activity_id": "1028",
+            "activity_name": "SCADA integration gate",
+            "bites_at_working_days": 287.7,
+            "bites_date": "2026-06-04"
+          },
+          {
+            "risk_id": "WT-002",
+            "drives_group": false,
+            "share": 0.5088,
+            "mean_applied_working_days": 7.8,
+            "activity_id": "1003",
+            "activity_name": "Civil works weather-exposure gate",
+            "bites_at_working_days": 25.0,
+            "bites_date": "2025-06-02"
+          },
+          {
+            "risk_id": "WT-032",
+            "drives_group": false,
+            "share": 0.4971,
+            "mean_applied_working_days": 7.5,
+            "activity_id": "1030",
+            "activity_name": "Turbine commissioning gate",
+            "bites_at_working_days": 334.1,
+            "bites_date": "2026-08-08"
+          },
+          {
+            "risk_id": "WT-001",
+            "drives_group": false,
+            "share": 0.4269,
+            "mean_applied_working_days": 13.1,
+            "activity_id": "1006",
+            "activity_name": "Foundations-complete gate",
+            "bites_at_working_days": 94.6,
+            "bites_date": "2025-09-07"
+          },
+          {
+            "risk_id": "WT-003",
+            "drives_group": false,
+            "share": 0.3977,
+            "mean_applied_working_days": 9.2,
+            "activity_id": "1004",
+            "activity_name": "Ground conditions gate",
+            "bites_at_working_days": 30.0,
+            "bites_date": "2025-06-09"
+          },
+          {
+            "risk_id": "WT-022",
+            "drives_group": false,
+            "share": 0.3801,
+            "mean_applied_working_days": 28.0,
+            "activity_id": "1023",
+            "activity_name": "Network operator approval gate",
+            "bites_at_working_days": 226.2,
+            "bites_date": "2026-03-10"
+          }
+        ]
+      },
+      {
+        "rank": 4,
+        "path": "Deterministic critical path",
+        "leaves_deterministic_path": false,
+        "driving_risk_id": "WT-012",
+        "share": 0.082,
+        "p50_delay_working_days": 39.2,
+        "p90_delay_working_days": 66.0,
+        "p50_finish": "2026-08-22",
+        "p90_finish": "2026-09-29",
+        "sections": [
+          {
+            "section": "Civil & Earthworks",
+            "on_deterministic_path": true,
+            "start_working_days": 0.0,
+            "finish_working_days": 29.8,
+            "start_date": "2025-04-28",
+            "finish_date": "2025-06-08"
+          },
+          {
+            "section": "Foundations",
+            "on_deterministic_path": true,
+            "start_working_days": 29.8,
+            "finish_working_days": 98.6,
+            "start_date": "2025-06-08",
+            "finish_date": "2025-09-13"
+          },
+          {
+            "section": "Turbine Erection",
+            "on_deterministic_path": true,
+            "start_working_days": 98.6,
+            "finish_working_days": 181.7,
+            "start_date": "2025-09-13",
+            "finish_date": "2026-01-07"
+          },
+          {
+            "section": "Electrical Reticulation",
+            "on_deterministic_path": true,
+            "start_working_days": 181.7,
+            "finish_working_days": 239.4,
+            "start_date": "2026-01-07",
+            "finish_date": "2026-03-29"
+          },
+          {
+            "section": "Grid & Substation",
+            "on_deterministic_path": true,
+            "start_working_days": 239.4,
+            "finish_working_days": 249.4,
+            "start_date": "2026-03-29",
+            "finish_date": "2026-04-12"
+          },
+          {
+            "section": "Commissioning",
+            "on_deterministic_path": true,
+            "start_working_days": 249.4,
+            "finish_working_days": 345.9,
+            "start_date": "2026-04-12",
+            "finish_date": "2026-08-25"
+          }
+        ],
+        "risks": [
+          {
+            "risk_id": "WT-012",
+            "drives_group": true,
+            "share": 1.0,
+            "mean_applied_working_days": 15.4,
+            "activity_id": "1009",
+            "activity_name": "Erection weather window gate",
+            "bites_at_working_days": 105.3,
+            "bites_date": "2025-09-22"
+          },
+          {
+            "risk_id": "WT-002",
+            "drives_group": false,
+            "share": 0.5183,
+            "mean_applied_working_days": 7.4,
+            "activity_id": "1003",
+            "activity_name": "Civil works weather-exposure gate",
+            "bites_at_working_days": 25.0,
+            "bites_date": "2025-06-02"
+          },
+          {
+            "risk_id": "WT-031",
+            "drives_group": false,
+            "share": 0.4634,
+            "mean_applied_working_days": 9.4,
+            "activity_id": "1028",
+            "activity_name": "SCADA integration gate",
+            "bites_at_working_days": 264.4,
+            "bites_date": "2026-05-03"
+          },
+          {
+            "risk_id": "WT-032",
+            "drives_group": false,
+            "share": 0.4024,
+            "mean_applied_working_days": 7.6,
+            "activity_id": "1030",
+            "activity_name": "Turbine commissioning gate",
+            "bites_at_working_days": 309.7,
+            "bites_date": "2026-07-05"
+          },
+          {
+            "risk_id": "WT-020",
+            "drives_group": false,
+            "share": 0.3841,
+            "mean_applied_working_days": 4.4,
+            "activity_id": "1015",
+            "activity_name": "HV array cable test gate",
+            "bites_at_working_days": 236.7,
+            "bites_date": "2026-03-25"
+          },
+          {
+            "risk_id": "WT-009",
+            "drives_group": false,
+            "share": 0.378,
+            "mean_applied_working_days": 9.9,
+            "activity_id": "1008",
+            "activity_name": "Main crane availability gate",
+            "bites_at_working_days": 100.6,
+            "bites_date": "2025-09-15"
+          }
+        ]
+      },
+      {
+        "rank": 5,
+        "path": "Grid & Substation",
+        "leaves_deterministic_path": true,
+        "driving_risk_id": "WT-022",
+        "share": 0.0735,
+        "p50_delay_working_days": 53.5,
+        "p90_delay_working_days": 99.8,
+        "p50_finish": "2026-09-11",
+        "p90_finish": "2026-11-15",
+        "sections": [
+          {
+            "section": "Civil & Earthworks",
+            "on_deterministic_path": true,
+            "start_working_days": 0.0,
+            "finish_working_days": 29.8,
+            "start_date": "2025-04-28",
+            "finish_date": "2025-06-08"
+          },
+          {
+            "section": "Foundations",
+            "on_deterministic_path": true,
+            "start_working_days": 29.8,
+            "finish_working_days": 102.1,
+            "start_date": "2025-06-08",
+            "finish_date": "2025-09-17"
+          },
+          {
+            "section": "Grid & Substation",
+            "on_deterministic_path": false,
+            "start_working_days": 102.1,
+            "finish_working_days": 261.3,
+            "start_date": "2025-09-17",
+            "finish_date": "2026-04-28"
+          },
+          {
+            "section": "Commissioning",
+            "on_deterministic_path": true,
+            "start_working_days": 261.3,
+            "finish_working_days": 362.1,
+            "start_date": "2026-04-28",
+            "finish_date": "2026-09-16"
+          }
+        ],
+        "risks": [
+          {
+            "risk_id": "WT-022",
+            "drives_group": true,
+            "share": 1.0,
+            "mean_applied_working_days": 33.9,
+            "activity_id": "1023",
+            "activity_name": "Network operator approval gate",
+            "bites_at_working_days": 190.4,
+            "bites_date": "2026-01-19"
+          },
+          {
+            "risk_id": "WT-002",
+            "drives_group": false,
+            "share": 0.517,
+            "mean_applied_working_days": 7.4,
+            "activity_id": "1003",
+            "activity_name": "Civil works weather-exposure gate",
+            "bites_at_working_days": 25.0,
+            "bites_date": "2025-06-02"
+          },
+          {
+            "risk_id": "WT-001",
+            "drives_group": false,
+            "share": 0.483,
+            "mean_applied_working_days": 12.7,
+            "activity_id": "1006",
+            "activity_name": "Foundations-complete gate",
+            "bites_at_working_days": 94.9,
+            "bites_date": "2025-09-07"
+          },
+          {
+            "risk_id": "WT-031",
+            "drives_group": false,
+            "share": 0.4694,
+            "mean_applied_working_days": 9.9,
+            "activity_id": "1028",
+            "activity_name": "SCADA integration gate",
+            "bites_at_working_days": 276.3,
+            "bites_date": "2026-05-19"
+          },
+          {
+            "risk_id": "WT-026",
+            "drives_group": false,
+            "share": 0.4286,
+            "mean_applied_working_days": 6.9,
+            "activity_id": "1017",
+            "activity_name": "Substation civils gate",
+            "bites_at_working_days": 127.1,
+            "bites_date": "2025-10-22"
+          },
+          {
+            "risk_id": "WT-003",
+            "drives_group": false,
+            "share": 0.4218,
+            "mean_applied_working_days": 9.7,
+            "activity_id": "1004",
+            "activity_name": "Ground conditions gate",
+            "bites_at_working_days": 29.8,
+            "bites_date": "2025-06-08"
+          },
+          {
+            "risk_id": "WT-032",
+            "drives_group": false,
+            "share": 0.4082,
+            "mean_applied_working_days": 7.3,
+            "activity_id": "1030",
+            "activity_name": "Turbine commissioning gate",
+            "bites_at_working_days": 322.0,
+            "bites_date": "2026-07-22"
+          },
+          {
+            "risk_id": "WT-027",
+            "drives_group": false,
+            "share": 0.3673,
+            "mean_applied_working_days": 4.7,
+            "activity_id": "1021",
+            "activity_name": "Substation E&I commissioning gate",
+            "bites_at_working_days": 172.7,
+            "bites_date": "2025-12-25"
+          }
+        ]
+      }
+    ],
+    "other_share": 0.227,
+    "other_count": 11,
+    "top_n": 5,
+    "share_floor": 0.35,
+    "path_section_share_floor": 0.5,
+    "waterfall": {
+      "p_level": 80,
+      "p80_delay_working_days": 102.01,
+      "steps": [
+        {
+          "step": 1,
+          "risk_id": "WT-021",
+          "working_days": 16.34,
+          "share_of_total": 0.1602,
+          "p80_after_working_days": 85.67
+        },
+        {
+          "step": 2,
+          "risk_id": "WT-008",
+          "working_days": 20.3,
+          "share_of_total": 0.199,
+          "p80_after_working_days": 65.37
+        },
+        {
+          "step": 3,
+          "risk_id": "WT-001",
+          "working_days": 8.42,
+          "share_of_total": 0.0825,
+          "p80_after_working_days": 56.95
+        },
+        {
+          "step": 4,
+          "risk_id": "WT-024",
+          "working_days": 6.7,
+          "share_of_total": 0.0656,
+          "p80_after_working_days": 50.26
+        },
+        {
+          "step": 5,
+          "risk_id": "WT-031",
+          "working_days": 6.09,
+          "share_of_total": 0.0597,
+          "p80_after_working_days": 44.16
+        },
+        {
+          "step": 6,
+          "risk_id": "WT-002",
+          "working_days": 5.64,
+          "share_of_total": 0.0553,
+          "p80_after_working_days": 38.52
+        },
+        {
+          "step": 7,
+          "risk_id": "WT-012",
+          "working_days": 5.61,
+          "share_of_total": 0.055,
+          "p80_after_working_days": 32.91
+        },
+        {
+          "step": 8,
+          "risk_id": "WT-028",
+          "working_days": 6.64,
+          "share_of_total": 0.0651,
+          "p80_after_working_days": 26.28
+        },
+        {
+          "step": 9,
+          "risk_id": "WT-022",
+          "working_days": 5.36,
+          "share_of_total": 0.0525,
+          "p80_after_working_days": 20.92
+        },
+        {
+          "step": 10,
+          "risk_id": "WT-009",
+          "working_days": 6.37,
+          "share_of_total": 0.0624,
+          "p80_after_working_days": 14.55
+        },
+        {
+          "step": 11,
+          "risk_id": "WT-003",
+          "working_days": 5.0,
+          "share_of_total": 0.049,
+          "p80_after_working_days": 9.55
+        },
+        {
+          "step": 12,
+          "risk_id": "WT-032",
+          "working_days": 5.44,
+          "share_of_total": 0.0533,
+          "p80_after_working_days": 4.11
+        },
+        {
+          "step": 13,
+          "risk_id": "WT-020",
+          "working_days": 4.11,
+          "share_of_total": 0.0403,
+          "p80_after_working_days": 0.0
+        }
+      ],
+      "absorbed": [
+        "WT-026",
+        "WT-027"
+      ]
+    },
+    "sandbox_file": "sandbox_20260228.json"
   }
 }

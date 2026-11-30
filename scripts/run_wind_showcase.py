@@ -300,52 +300,45 @@ def _strawman_stage3_rules(graph) -> dict:
     )
 
 
-def run_stage3_cpm() -> dict:
-    from src.sra.cpm.auto_mapper import expand_auto_rules
-    from src.sra.cpm.cpm_simulation import ScheduleMCConfig, run_schedule_mc
-    from src.sra.cpm.graph_builder import build_schedule_graph
-    from src.sra.cpm.xer_reader import parse_xer
+def run_stage3_cpm(integ: dict) -> dict:
+    """The Stage 3 CPM section, read from the integrated run rather than run a second time.
 
-    graph = build_schedule_graph(parse_xer(str(WIND_XER)))
-    rules = _strawman_stage3_rules(graph)
-    drivers = expand_auto_rules(rules, graph)
+    CPVIEW-01 (second-pass review, finding 3): this used to call ``run_schedule_mc`` on its own,
+    without the cost arm's fire draw, so it drew its own uncorrelated fires (bypassing METHFIRE-01)
+    and published a second Stage 3 P80 beside the headline's. It also divided by a literal 8
+    hours. Now there is one Stage 3 run: the integrated engine's own schedule arm, on the same
+    fire decisions and severity uniforms as the cost arm, in the schedule calendar's hours.
+    """
+    result = integ["schedule_result"]
+    graph = integ["schedule_graph"]
+    drivers = integ["risk_drivers"]
     bound = {rid: len(d.affected_activity_ids) for rid, d in drivers.items()}
-    # WIND-01: pure-MC (Mode-independent) headline. apply_mode_multipliers
-    # is set EXPLICITLY False - never relying on the ScheduleMCConfig
-    # default in either direction (the default is True; relying on it was
-    # the pre-WIND-01 defect). This matches the RefProject production basis:
-    # SR15 retired the Mode multiplier on the full-CPM path (the CPM kernel
-    # models schedule propagation directly, so a multiplier on top would
-    # double-count), SR17 made Stage 3 the production headline, and
-    # integrated_simulation_stage3.py hard-forces the same False. Every
-    # Time-Impact risk now injects its full sampled PERT delay; the CPM
-    # decides what reaches the finish date.
-    #
-    # criticality_measurement_mode is "mode_independent" (a SINGLE pass):
-    # under apply=False the Mode-conditioned and Mode-independent indices
-    # coincide, so the old "both" second pass produced an identical array
-    # at ~2x cost and the dual panel it fed had nothing to show. The single
-    # AACE 65R-11 index is the primary criticality_index below.
-    result = run_schedule_mc(
-        graph=graph, risk_drivers=drivers,
-        config=ScheduleMCConfig(
-            n_iter=STAGE3_ITERATIONS, batch_size=2000, seed=SEED,
-            apply_mode_multipliers=False,
-            mode_multipliers=read_mode_multipliers(WIND_REGISTER),  # RS-D-3b
-        ),
-        criticality_measurement_mode="mode_independent")
-    finish_h = np.asarray(result.project_finish_hours)
-    finish_days = finish_h / 8.0
+    finish_days = np.asarray(result.project_finish_days, dtype=float)
     bands = _pbands(finish_days)
     crit = sorted(result.criticality_index.items(), key=lambda t: t[1], reverse=True)
     # activity_id -> human name, for chart labels (call-only bridge to
     # compute_extended_ci_table / make_sorted_criticality_bar_chart).
     activity_titles = {aid: act.name for aid, act in graph.activities.items()}
+    hours_per_day = float(graph.project_default_calendar.working_hours_per_day)
+    # What the replay does on this schedule, measured on this run rather than asserted: each
+    # risk's gate and its planned float, and how far the replayed delay departs from the plain
+    # sum of the injected delays.
+    gate_float = {}
+    for rid, d in drivers.items():
+        gate = getattr(d, "gating_activity_id", None)
+        tf = graph.activities[gate].total_float_hours if gate in graph.activities else None
+        gate_float[rid] = None if tf is None else float(tf) / hours_per_day
+    additive = np.asarray(integ["per_risk_schedule"], dtype=float).sum(axis=1)
+    replayed = np.asarray(integ["sched_days"], dtype=float)
     return {"bands": bands, "bound": bound,
             "critical_path": list(result.deterministic_critical_path),
             "criticality_top": crit[:15], "n_activities": len(result.criticality_index),
             "finish_days": finish_days, "result": result,
-            "activity_titles": activity_titles, "n_iter": STAGE3_ITERATIONS}
+            "activity_titles": activity_titles, "n_iter": integ["n_iter"],
+            "gate_float_days": gate_float,
+            "additive_mean_days": float(additive.mean()),
+            "replayed_mean_days": float(replayed.mean()),
+            "agree_share": float(np.mean(np.abs(additive - replayed) <= 0.01))}
 
 
 # ---------------------------------------------------------------------------
@@ -463,6 +456,11 @@ def run_integrated() -> dict:
     return {
         "cost": cost, "sched_days": sched_days, "sched_dollars": sched_dollars,
         "integrated": integrated, "n_dual": len(drivers), "n_iter": N_ITER,
+        # CPVIEW-01: the Stage 3 section reads this run, so the showcase has one Stage 3 P80.
+        "schedule_result": res.schedule_result, "schedule_graph": graph,
+        "risk_drivers": drivers,
+        "per_risk_schedule": np.asarray(
+            res.cost_result["per_risk_schedule_pre_mode_array"], dtype=float),
         "per_risk_cost": np.asarray(
             res.cost_result["per_risk_cost_array"], dtype=float),
         "risks": risks,
@@ -539,7 +537,7 @@ def render(cost: dict, sra: dict, s3: dict, integ: dict) -> None:
     lines = ["# Tropic Ridge Wind Farm - Cost QRA (Monte Carlo)", "",
              f"Illustrative showcase data. {cost['n_risks']} risks, "
              f"{N_ITER:,} iterations, seed {SEED}. Contingency sits on the "
-             f"$50.0M Tropic Ridge Wind Farm capex (EPC $45M + grid connect $5M).", "",
+             f"{_m(CAPEX_TOTAL)} illustrative Tropic Ridge Wind Farm base estimate.", "",
              "_Cost is the integrated engine's cost arm (jointly sampled with "
              "the Stage 3 schedule), so every cost figure in this showcase is "
              "consistent with the integrated headline. (Build note, not for "
@@ -550,7 +548,7 @@ def render(cost: dict, sra: dict, s3: dict, integ: dict) -> None:
              "engines agree once WT-002 is single-occurrence. The capability "
              "gap is COST-01.)_", "",
              "## Headline cost contingency (Layer-2 risk)", "",
-             "| Metric | Contingency | % of $50M capex |", "|---|---|---|"]
+             f"| Metric | Contingency | % of {_m(CAPEX_TOTAL)} base |", "|---|---|---|"]
     for k in ("mean", "p50", "p80", "p90", "p95"):
         lines.append(f"| {k.upper()} | {_m(cb[k])} | {cb[k] / CAPEX_TOTAL:.1%} |")
     lines += ["", "## Per-cost-group mean contribution", "",
@@ -576,31 +574,31 @@ def render(cost: dict, sra: dict, s3: dict, integ: dict) -> None:
 
     # --- Stage 3 CPM ---
     tb = s3["bands"]
-    spread = tb["p95"] - tb["p50"]
     lines = ["# Tropic Ridge Wind Farm - Stage 3 CPM-Replay", "",
              f"CPM-replay over the {s3['n_activities']}-activity WTG schedule, "
              f"{s3['n_iter']:,} iterations, seed {SEED}. **Pure-MC (AACE 65R-11 "
              f"Mode-independent) basis: apply_mode_multipliers=False** - every "
              f"Time-Impact risk injects its full sampled PERT delay and the CPM "
              f"decides what reaches the finish date. "
-             f"Each schedule risk is auto-mapped to a single gating activity on "
-             f"the critical path, so the risk-driven spread (P95-P50 ~ "
-             f"{spread:.0f} working days) reflects the additive PERT impacts, "
-             f"not over-binding.", "",
-             # SHOWCASE-02 S-7 / CPMINERT-01. Measured, not asserted from theory: at
-             # 100,000 iterations the replay and the sum of the injected delays are
-             # identical on every iteration, because all ten gates carry zero float.
-             # A reader told the headline rests on a CPM replay would otherwise infer
-             # the network is doing something an additive model does not. Regenerate
-             # this claim's evidence with scripts/measure_replay_vs_additive.py.
-             "> **What the CPM replay contributes on this schedule, stated plainly.** "
-             "Every schedule risk here gates on an activity with **zero total float**, "
-             "and each injects its delay as a discrete event at that gate. A delay at a "
-             "zero-float activity extends the finish by exactly its own magnitude, so on "
-             "this schedule the CPM replay is **arithmetically identical to summing the "
-             "per-risk delays** - measured at 100,000 iterations, identical on every "
-             "iteration. The replay is doing real work only where risks can land on "
-             "float or on parallel paths, and on this schedule none do.", "",
+             f"Each schedule risk is auto-mapped to a single gating activity, and "
+             f"this is the same run as the integrated headline: one fire decision per "
+             f"risk, shared with the cost arm.", "",
+             # CPVIEW-01 (second-pass review, finding 3): the CPMINERT-01 text that stood here
+             # said every gate carries zero float and the replay equals the additive sum. Since
+             # WINDREAL-01's substation path that is false, so the claim is now measured on the
+             # run it describes, every time the showcase is cut.
+             "> **What the CPM replay contributes on this schedule, measured on this run.** "
+             f"The plain sum of the injected delays averages {s3['additive_mean_days']:.1f} "
+             f"working days; the CPM replay of the same draws averages "
+             f"{s3['replayed_mean_days']:.1f}. The two agree on "
+             f"{s3['agree_share']:.0%} of iterations. The difference is delay the network "
+             f"absorbs: risks gating activities with planned float, or on a parallel path that "
+             f"does not set the finish. "
+             + ("Gates with planned float: " + ", ".join(
+                 f"{rid} ({fd:.0f} working days)" for rid, fd in sorted(
+                     s3["gate_float_days"].items()) if fd and fd > 0) + "."
+                if any(fd and fd > 0 for fd in s3["gate_float_days"].values())
+                else "Every gate carries zero planned float."), "",
              "> **And the schedule's own shape flatters it.** This is a synthetic "
              "network: it carries no milestones and only finish-to-start logic with no "
              "lags, so it has far fewer convergence points than a real programme of the "
@@ -634,7 +632,7 @@ def render(cost: dict, sra: dict, s3: dict, integ: dict) -> None:
     overstate = naive_p80 - integrated_p80
     lines = ["# Tropic Ridge Wind Farm - Integrated Cost + Schedule Headline", "",
              f"Illustrative upfront contingency for the 40 MW Tropic Ridge Wind "
-             f"Farm scope (~$50M capex), {integ['n_iter']:,} iterations, seed "
+             f"Farm scope ({_m(CAPEX_TOTAL)} illustrative base), {integ['n_iter']:,} iterations, seed "
              f"{SEED}. **Full-CPM basis**: the schedule arm is the Stage 3 "
              f"CPM-replay (AACE 65R-11 pure-MC, apply_mode_multipliers=False), "
              f"jointly sampled with the cost arm through the integrated engine - "
@@ -642,7 +640,7 @@ def render(cost: dict, sra: dict, s3: dict, integ: dict) -> None:
              f"draw per iteration across cost and schedule. The integrated total "
              f"is the P80 of the joint per-iteration sum, NOT the sum of the two "
              f"arms' P80s.", "",
-             "| Component | P80 | % of $50M capex |", "|---|---|---|",
+             f"| Component | P80 | % of {_m(CAPEX_TOTAL)} base |", "|---|---|---|",
              f"| Cost QRA (Layer 2) | {_m(cost_p80)} | {cost_p80 / CAPEX_TOTAL:.1%} |",
              f"| Schedule (Stage 3 CPM, dollarised @ ${DAY_RATE:,.0f}/d) | {_m(sched_p80)} | {sched_p80 / CAPEX_TOTAL:.1%} |",
              f"| **Integrated total (joint)** | **{_m(integrated_p80)}** | **{integrated_p80 / CAPEX_TOTAL:.1%}** |",
@@ -654,7 +652,7 @@ def render(cost: dict, sra: dict, s3: dict, integ: dict) -> None:
              f"the arms are perfectly correlated, and the joint model prices the "
              f"diversification the naive method ignores.", "",
              "## Integrated total P-bands (joint)", "",
-             "| Metric | Contingency | % of capex |", "|---|---|---|"]
+             "| Metric | Contingency | % of base |", "|---|---|---|"]
     for k, q in (("Mean", None), ("P50", 50), ("P80", 80), ("P90", 90), ("P95", 95)):
         v = float(ig.mean()) if q is None else pj(ig, q)
         lines.append(f"| {k} | {_m(v)} | {v / CAPEX_TOTAL:.1%} |")
@@ -682,10 +680,9 @@ def render(cost: dict, sra: dict, s3: dict, integ: dict) -> None:
         # SCHEDCAL-01 D2 (Director, 14/10/2026): the diagnostic, stated plainly for this schedule.
         lines += ["", f"Delay that did not reach the finish (float absorbed, or risks bound to no "
                       f"activity): {cal['delay_not_reaching_finish_days']:.3f} days.",
-                  "", "On this synthetic schedule every risk gates an activity with zero total "
-                      "float (see wind_stage3_cpm.md), so the network absorbs none of the float the "
-                      "register's Hybrid and Parallel labels expect. That is the disclosed "
-                      "simplification of the synthetic network, not a defect in the model."]
+                  "", "The CPM replay, not a Mode label, decides how much of each risk's delay "
+                      "reaches the finish; wind_stage3_cpm.md measures how much the network "
+                      "absorbs on this run."]
     _write(OUT_DIR / "wind_integrated_headline.md", "\n".join(lines) + "\n")
 
 
@@ -1105,7 +1102,7 @@ def main(argv: list[str] | None = None) -> int:
     print("=== SRA schedule ===")
     sra = run_sra_schedule()
     print("=== Stage 3 CPM ===")
-    s3 = run_stage3_cpm()
+    s3 = run_stage3_cpm(integ)
     render(cost, sra, s3, integ)
     print("=== Charts (P5.1) ===")
     charts = render_charts(cost, sra, s3, run_identity["run_id"])

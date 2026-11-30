@@ -62,6 +62,15 @@ def _golden() -> dict:
     return json.loads(GOLDEN.read_bytes().decode("utf-8"))
 
 
+#: The committed what-if sample (CPVIEW-01). The golden names its sample, and the publisher refuses
+#: a period whose named sample is not beside it, so a test that publishes the golden puts it there.
+SANDBOX_FIXTURE = REPO / "tests" / "fixtures" / "cpview01" / "sandbox_wind.json"
+
+
+def _with_sample(folder: Path) -> None:
+    (folder / _golden()["critical_path"]["sandbox_file"]).write_bytes(SANDBOX_FIXTURE.read_bytes())
+
+
 # --- B-1: the receive path refuses rather than guessing ---------------------------------------
 
 class TestThePublishCommandRefusesBeforeItActs:
@@ -128,6 +137,7 @@ class TestThePublishCommandFilesCorrectly:
     def test_it_files_under_the_documents_own_project(self, tmp_path: Path):
         source = tmp_path / "incoming.json"
         source.write_bytes(GOLDEN.read_bytes())
+        _with_sample(tmp_path)
         plan = resolve_plan(source, None, data_root=tmp_path / "data")
 
         assert plan.project == _golden()["meta"]["project_key"]
@@ -139,6 +149,7 @@ class TestThePublishCommandFilesCorrectly:
         filename would let `final_v2.json` land as `final_v2.json`, invisible to the manifest."""
         source = tmp_path / "whatever-the-client-called-it.json"
         source.write_bytes(GOLDEN.read_bytes())
+        _with_sample(tmp_path)
         plan = resolve_plan(source, None, data_root=tmp_path / "data")
         assert plan.destination.name == "period_20260228.json"
 
@@ -152,11 +163,53 @@ class TestThePublishCommandFilesCorrectly:
         dest_dir.mkdir(parents=True)
         in_place = dest_dir / "period_20260228.json"
         in_place.write_bytes(GOLDEN.read_bytes())
+        _with_sample(dest_dir)
 
         plan = resolve_plan(in_place, None, data_root=data_root)
         assert plan.already_in_place is True
         place(plan)  # must not raise
         assert in_place.read_bytes() == GOLDEN.read_bytes()
+        assert plan.sandbox_destination.read_bytes() == SANDBOX_FIXTURE.read_bytes()
+
+
+class TestTheWhatIfSampleTravelsWithItsPeriod:
+    """CPVIEW-01: the period names its sample; publishing files both, or neither."""
+
+    def test_the_named_sample_is_filed_beside_the_period(self, tmp_path: Path):
+        from src.am.publish_period import place
+
+        source = tmp_path / "incoming" / "period_20260228.json"
+        source.parent.mkdir()
+        source.write_bytes(GOLDEN.read_bytes())
+        _with_sample(source.parent)
+        plan = resolve_plan(source, None, data_root=tmp_path / "data")
+        place(plan)
+        assert plan.sandbox_destination == plan.destination.with_name("sandbox_20260228.json")
+        assert plan.sandbox_destination.read_bytes() == SANDBOX_FIXTURE.read_bytes()
+
+    def test_a_named_sample_that_is_missing_is_refused_and_nothing_is_filed(self, tmp_path: Path):
+        from src.am.publish_period import PublishError
+
+        source = tmp_path / "incoming.json"
+        source.write_bytes(GOLDEN.read_bytes())
+        data = tmp_path / "data"
+        with pytest.raises(PublishError, match="what-if sample sandbox_20260228.json"):
+            resolve_plan(source, None, data_root=data)
+        assert not data.exists()
+
+    def test_a_period_naming_no_sample_removes_a_stale_one(self, tmp_path: Path):
+        from src.am.publish_period import place
+
+        doc = _golden()
+        doc["critical_path"]["sandbox_file"] = None
+        source = tmp_path / "incoming.json"
+        source.write_text(json.dumps(doc), encoding="utf-8")
+        plan = resolve_plan(source, None, data_root=tmp_path / "data")
+        plan.destination.parent.mkdir(parents=True)
+        stale = plan.destination.with_name("sandbox_20260228.json")
+        stale.write_text("{}", encoding="utf-8")
+        place(plan)
+        assert plan.sandbox_source is None and not stale.exists()
 
 
 def test_the_publisher_reads_the_contract_rather_than_retyping_it():

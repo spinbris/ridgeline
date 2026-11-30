@@ -193,7 +193,7 @@ def test_the_contract_is_at_1_6():
     through any bump and gates nothing."""
     from src.am.json_writer import SCHEMA_VERSION
 
-    assert SCHEMA_VERSION == "1.7"
+    assert SCHEMA_VERSION == "1.8"
 
 
 def test_the_app_pins_the_same_version():
@@ -267,7 +267,7 @@ def period_02(tmp_path_factory: pytest.TempPathFactory) -> dict:
 @pytest.mark.integration
 class TestTheIntegratedArmEndToEnd:
     def test_a_period_carries_the_integrated_block(self, period_01: dict):
-        assert period_01["schema_version"] == "1.7"
+        assert period_01["schema_version"] == "1.8"
         block = period_01["integrated"]
         # The arithmetic is reproducible from the block itself, which is the point of carrying
         # the day rate and the marginals rather than the total alone.

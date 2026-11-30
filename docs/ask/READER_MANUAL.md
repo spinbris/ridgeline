@@ -1,6 +1,6 @@
 # outturn reader manual
 
-contract_version: 1.7
+contract_version: 1.8
 
 This manual is the reference for the Ask box on the outturn risk dashboard. It says what every
 figure in a period's data means, how each page and chart is read, and the caveats that travel
@@ -35,7 +35,8 @@ The dashboard and the Ask box explain them.
 
 There are two views, chosen by the PM / Analyst toggle in the header.
 
-- **PM view**: four pages written for a project manager, sponsor or finance reader.
+- **PM view**: six pages written for a project manager, sponsor or finance reader. The sixth,
+  What if, is a sandbox whose figures are not certified.
 - **Analyst view**: the distributions, drivers, activity detail and audit behind the PM pages.
 
 The toggle is a view, not a permission. Anyone with the link can switch.
@@ -145,25 +146,62 @@ Beneath the tiles:
 - **Near-critical milestones (next 30 days)**: `headline.near_critical_milestones_30d`.
 - **Shared drivers** card: the estimate uncertainties and what each adds (section 5).
 
-### PM page 2: What's driving risk (`/risks/`)
+### PM page 2: When we'll finish (`/schedule/`)
+
+Three questions, each answered from `critical_path` (event risks only, the headline's basis). Days
+on this page are working days, always labelled so. A period without `critical_path` says the
+views are not available for it.
+
+- **Finish (P80)**: `critical_path.p80_finish`, and one line tying the two day counts together:
+  `critical_path.p80_delay_working_days` working days, which is `headline.p80_days_behind_plan`
+  calendar days, after the plan finish `critical_path.planned_finish`.
+- **When will we finish?**: the chance of finishing by each date (`distribution.s_curve_points`),
+  drawn from the status date, with the status date, plan finish, P50 and P80 marked. Beneath it:
+  `critical_path.p50_finish` and `critical_path.p80_finish` with their working days from the
+  status date, and the chance of finishing by the plan date (`critical_path.chance_on_plan`).
+- **Which way does it go late?**: one card per group in `critical_path.groups[]`: its share of
+  iterations, the path that set the finish and the risk that drove it, its P50 and P90 finish,
+  the WBS sections of its driving path on a date axis (light where on the planned critical path,
+  dark where it leaves it), and where its risks bite. "Risks on this path" lists them. A line
+  beneath gives `critical_path.other_share` across `critical_path.other_count` smaller groups.
+- **What is the schedule contingency made of?**: the sequential-removal table
+  (`critical_path.waterfall.steps[]`), the same table as the technical report, and the absorbed
+  risks (`critical_path.waterfall.absorbed[]`).
+
+Two notes sit at the top: these dates exclude shared drivers and base duration uncertainty (the
+owner-view P80 finish on page 1 includes them), and progress to date is not yet reflected.
+
+### PM page 3: What's driving risk (`/risks/`)
 
 The risk table, sorted by days at risk at P80, most first. Each row opens to its detail. The
 columns are the per-risk fields in section 5: status, probability, owner, days at risk, the P80
 dollar contribution split into cost and delay, and criticality. A risk the period closed or
 removed shows zero contribution.
 
-### PM page 3: What we could do (`/mitigations/`)
+### PM page 4: What we could do (`/mitigations/`)
 
 The P80 finish without and with each proposed mitigation, and a card per mitigation: its cost,
 lead time, owner, status, the days and dollars it saves at P80, and whether the saving is within
 simulation noise. A period with no mitigation log shows none.
 
-### PM page 4: What changed (`/changes/`)
+### PM page 5: What changed (`/changes/`)
 
 The P80 finish and contingency against last period, a one-paragraph summary
 (`delta.net_movement_summary`), and three lists: worse this period, better this period, and new
 this period. Each entry names the risk, what changed (`change_meta`), and its movement in days at
 risk and in P80 dollars. A first period carries only a note.
+
+### PM page 6: What if (`/what-if/`)
+
+A sandbox, not certified, and the only page that computes. A banner across the top says "What-if,
+not the certified figure", and the Ask box is not on this page. The PM changes a risk's
+probability (typed, or halved), cuts its delay and cost by a percentage, or avoids it, and the
+browser re-runs the schedule on a sample of the period run's iterations (the file named by
+`critical_path.sandbox_file`). It shows the P80 finish, the P80 delay in working days, the chance
+of finishing by the plan date and the P80 risk contingency, each beside the sample's own baseline
+and the certified figure, and redraws the finish curve and the removal table. The page runs only
+after its re-run is checked against the engine's on every sample iteration; otherwise it says it
+is not available. None of its figures are in the period data, so none can be quoted.
 
 ### Analyst: Distributions (`/analyst/`)
 
@@ -510,6 +548,78 @@ events. They act on every iteration rather than firing or not.
   `contingency.bridge.steps[].dollars` and `contingency.bridge.steps[].risk_ids`. "Other" is what
   the replay could not attribute, including simulation noise.
 
+### critical_path: the critical path views (event risks only)
+
+Added in contract 1.8 (CPVIEW-01). The engine computes every figure here on the period run's own
+simulated iterations, after checking that replaying those iterations reproduces the run's finish
+dates exactly. Event risks only, the headline's basis: shared drivers and base duration
+uncertainty are not in these dates. PM page 2, When we'll finish, draws them.
+
+- `critical_path.basis`: "event_only".
+- `critical_path.iterations`: iterations the views were computed on (the main run's).
+- `critical_path.reproduced`: true when the replay matched the run on every iteration. The
+  period is not written otherwise.
+- `critical_path.status_date`: the period end date, from which "working days from the status
+  date" are counted.
+- `critical_path.planned_finish`: the plan finish with no risks (the same date as
+  `headline.deterministic_finish`).
+- `critical_path.chance_on_plan`: the fraction of iterations that finish by the plan date.
+- `critical_path.p50_finish`, `critical_path.p80_finish`: the P50 and P80 finish dates, the same
+  dates as the headline's.
+- `critical_path.p50_working_days_from_status`, `critical_path.p80_working_days_from_status`:
+  those finish dates as working days after the status date.
+- `critical_path.p50_delay_working_days`, `critical_path.p80_delay_working_days`: working days of
+  delay past the plan finish at P50 and P80.
+- `critical_path.deterministic_path_sections[]`: the schedule's WBS sections that the planned
+  (no-risk) critical path runs through, in order.
+- `critical_path.groups[]`: the main ways the project goes late. Every iteration is traced back
+  from its finish along the chain of activities that set it, and grouped by where that chain
+  first leaves the planned critical path and by the risk that put the most delay on it. Ranked by
+  how often each happens. For each group:
+  - `critical_path.groups[].rank`, `critical_path.groups[].share`: its rank, and the fraction of
+    iterations in it.
+  - `critical_path.groups[].path`: the WBS section where the finish-setting chain first leaves the
+    planned critical path, or "Deterministic critical path" when it never does.
+    `critical_path.groups[].leaves_deterministic_path` says which.
+  - `critical_path.groups[].driving_risk_id`: the risk that added the most delay on that chain;
+    null when no risk delayed it.
+  - `critical_path.groups[].p50_delay_working_days`, `critical_path.groups[].p90_delay_working_days`,
+    `critical_path.groups[].p50_finish`, `critical_path.groups[].p90_finish`: the typical (P50)
+    and worse (P90) delay and finish within the group.
+  - `critical_path.groups[].sections[]`: the sections the chain passes through, in order, with
+    `critical_path.groups[].sections[].section`,
+    `critical_path.groups[].sections[].on_deterministic_path`, and the chain's average start and
+    finish in that section (`critical_path.groups[].sections[].start_working_days`,
+    `critical_path.groups[].sections[].finish_working_days`,
+    `critical_path.groups[].sections[].start_date`, `critical_path.groups[].sections[].finish_date`).
+  - `critical_path.groups[].risks[]`: risks that add delay on the chain in at least the share
+    `critical_path.share_floor` of the group's iterations, the driving risk always included:
+    `critical_path.groups[].risks[].risk_id`, `critical_path.groups[].risks[].drives_group`,
+    `critical_path.groups[].risks[].share` (how often it adds delay there),
+    `critical_path.groups[].risks[].mean_applied_working_days` (its average delay when it does),
+    and where it bites: `critical_path.groups[].risks[].activity_id`,
+    `critical_path.groups[].risks[].activity_name`,
+    `critical_path.groups[].risks[].bites_at_working_days`, `critical_path.groups[].risks[].bites_date`.
+- `critical_path.other_share`, `critical_path.other_count`: the fraction of iterations in the
+  smaller groups not listed, and how many such groups there are.
+- `critical_path.top_n`, `critical_path.share_floor`, `critical_path.path_section_share_floor`:
+  the presentation settings: groups listed, the share for listing a risk against a group, and the
+  share for drawing a section as part of a group's path.
+- `critical_path.waterfall`: what the P80 schedule delay is made of, by sequential removal (the
+  method Hulett describes). At each step the risk whose removal cuts the P80 delay most is
+  removed. The steps add up exactly to `critical_path.waterfall.p80_delay_working_days`.
+  `critical_path.waterfall.p_level` is 80. Each of `critical_path.waterfall.steps[]` has
+  `critical_path.waterfall.steps[].step`, `critical_path.waterfall.steps[].risk_id`,
+  `critical_path.waterfall.steps[].working_days` (what removing it took off the P80 delay),
+  `critical_path.waterfall.steps[].share_of_total` and
+  `critical_path.waterfall.steps[].p80_after_working_days`. A step's size depends on the risks
+  removed before it, so it is not the risk's stand-alone effect (that is the days at risk on the
+  risks page). `critical_path.waterfall.absorbed[]` lists risks left when the P80 delay had
+  already reached zero: at P80 they are absorbed by float or by bigger delays elsewhere.
+- `critical_path.sandbox_file`: the name of the what-if sandbox's sample file, which PM page 6,
+  What if, re-runs. The sandbox is not certified, and its figures are never quoted as the
+  period's.
+
 ---
 
 ## 6. Glossary
@@ -551,5 +661,7 @@ events. They act on every iteration rather than firing or not.
   the bridge, the delta lists, the shortfall), point the reader there.
 - When a question compares the headline finish with the total cost or the joint confidence, say
   which finish each uses (caveat 1).
+- Never quote a what-if sandbox figure. If asked what a mitigation would do, give the certified
+  figures and say PM page 6, What if, explores it, uncertified.
 - Do not advise what contingency to hold or what decision to make. Explain what the analysis
   shows. The report holds the certified figures.

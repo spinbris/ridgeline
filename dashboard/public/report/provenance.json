@@ -1,8 +1,8 @@
 {
   "project": "synthetic_wind",
-  "run_date": "2026-11-06",
-  "timestamp": "2026-11-06T00:25:52+00:00",
-  "engine_sha": "98c5869872533504552f6a7926c5acb1b22c9089",
+  "run_date": "2026-11-30",
+  "timestamp": "2026-11-30T02:38:57+00:00",
+  "engine_sha": "53bec888d887579dc041c7dbaa6aaafb730049d4",
   "engine_tree_dirty": false,
   "mode": "prod",
   "seed": 42,

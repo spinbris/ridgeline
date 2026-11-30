@@ -1,7 +1,7 @@
 ---
 title: "Tropic Ridge Wind Farm: what the contingency really is"
 subtitle: 'Upfront integrated cost-and-schedule risk analysis for a 40 MW, ~[$120M]{.run v="capex_total" f="M0"} wind-farm scope'
-date: 2026-11-06
+date: 2026-11-30
 author: "CBL Analytics"
 from: markdown-smart
 format:
@@ -123,11 +123,11 @@ not over-binding.
 
 | Confidence | Project finish (working days from start) |
 |---|---|
-| Mean | [373.3]{.run v="s3.finish.mean" f="d1"} |
-| P50 | [370.1]{.run v="s3.finish.p50" f="d1"} |
-| P80 | [398.7]{.run v="s3.finish.p80" f="d1"} |
-| P90 | [414.4]{.run v="s3.finish.p90" f="d1"} |
-| P95 | [429.0]{.run v="s3.finish.p95" f="d1"} |
+| Mean | [375.1]{.run v="s3.finish.mean" f="d1"} |
+| P50 | [372.1]{.run v="s3.finish.p50" f="d1"} |
+| P80 | [404.9]{.run v="s3.finish.p80" f="d1"} |
+| P90 | [423.0]{.run v="s3.finish.p90" f="d1"} |
+| P95 | [438.7]{.run v="s3.finish.p95" f="d1"} |
 
 The CPM-replay also scores every activity by how often it lands on the critical
 path across the simulated futures. The top activities by criticality index are
@@ -137,7 +137,7 @@ basis:
 ![Top 20 activities by criticality index (AACE 65R-11, Mode-independent).](figs/wind_activity_criticality.png){#fig-activity-criticality}
 
 *Caption: Stage 3 project-finish P-bands. The P95-P50 spread is about
-[59]{.run v="s3.finish.p95_minus_p50" f="d0"} working days, a tight, credible band rather than
+[67]{.run v="s3.finish.p95_minus_p50" f="d0"} working days, a tight, credible band rather than
 the blown-out range that over-binding produces.*
 
 ## Chart 4 - The two layers, side by side

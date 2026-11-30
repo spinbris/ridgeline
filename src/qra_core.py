@@ -80,11 +80,27 @@ def draw_fire_matrix(
     reproduces this draw by calling it on ``src.rng_streams.fire_generator(seed)`` with the cost arm's
     own risks and coefficients.
     """
-    fire_u = build_risk_uniform_matrix(n_iter, risks, cg_coefficients, rng)
+    fire_u = draw_fire_uniforms(n_iter, risks, cg_coefficients, rng)
     probabilities = np.array(
         [float(_get_attr(r, "probability") or 0.0) for r in risks], dtype=np.float64,
     )
     return fire_u < probabilities
+
+
+def draw_fire_uniforms(
+    n_iter: int,
+    risks: list[Any],
+    cg_coefficients: dict[str, float],
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """The correlated uniforms behind :func:`draw_fire_matrix`: ``(n_iter, n_risks)`` float64.
+
+    CPVIEW-01 A1. ``draw_fire_matrix`` is exactly ``draw_fire_uniforms(...) < probability``, so a
+    caller holding these uniforms can ask what a different probability would have done on the
+    same draws: the risk fires where ``u < p'``. Drawing them consumes ``rng`` exactly as
+    ``draw_fire_matrix`` does (it is the same call), so exposing them moves no number.
+    """
+    return build_risk_uniform_matrix(n_iter, risks, cg_coefficients, rng)
 
 
 def run_cost_layer(

@@ -51,6 +51,13 @@ export function formatShortDate(iso: string): string {
   return `${date.getUTCDate()} ${MONTH_SHORT[date.getUTCMonth()]}`;
 }
 
+/** "2027-03-14" -> "Mar 2027" (axis ticks: every date axis carries the year) */
+export function formatMonthYear(iso: string): string {
+  if (!iso) return "";
+  const date = parseIsoDate(iso);
+  return `${MONTH_SHORT[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
 /** signed-day delta: 21 -> "+21 days", -4 -> "-4 days", 0 -> "no change" */
 export function formatDaysDelta(days: number): string {
   if (days === 0) return "no change";

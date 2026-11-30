@@ -230,11 +230,13 @@ HTML_FIELDS: dict[str, Field] = {
         # REPORTCOH-01 R2
         "report_vs_app", "summary_table", "which_number", "inputs_orienting", "inputs_table",
         "finish_table", "criticality_sentence", "criticality_chart_path", "criticality_table",
-        "schedule_loo_sentence", "schedule_loo_table", "jcl_reason", "checks_orienting",
+        "jcl_reason", "checks_orienting",
         "cross_validation_table", "actions_text", "actions_table", "glossary", "disclaimer",
         # REPORTCOH-01 R3
         "worked_iteration_intro", "worked_iteration_chart_path", "worked_iteration_table",
         "worked_iteration_steps",
+        # CPVIEW-01 stage B
+        "late_paths_sentence", "hulett_sentence", "hulett_table",
     )},
     # headings carried as data
     "why_mc_matters_title": Field(HEADING, heads="why_mc_matters"),
@@ -250,7 +252,8 @@ HTML_FIELDS: dict[str, Field] = {
     # REPORTCOH-01 R2
     "finish_heading": Field(HEADING, heads="finish_table"),
     "criticality_heading": Field(HEADING, heads="criticality_table"),
-    "schedule_loo_heading": Field(HEADING, heads="schedule_loo_table"),
+    "late_paths_heading": Field(HEADING, heads="late_paths_sentence"),
+    "hulett_heading": Field(HEADING, heads="hulett_table"),
     "input_view_heading": Field(HEADING, heads="drivers_table"),
     "reconciliation_heading": Field(HEADING, heads="comparison_table"),
     "convergence_heading": Field(HEADING, heads="convergence_chart_path"),
